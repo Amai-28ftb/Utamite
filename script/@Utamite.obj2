@@ -1,0 +1,722 @@
+--[[
+    この Script のバージョンは【β版】です。
+
+    これは歌声合成ソフトのプロジェクトファイルを読み込み、ピアノロールとして表示する Script です。
+    ryderflyder氏の『UtaViewer』(MIT License) を元に、AviUtl2 向けに作ったものです。
+    https://github.com/ryder-flyder/utaviewer
+
+    同梱の『Utamite.mod2』と『@Utamite.anm2』はこの Script と同じ階層に配置してください。
+    配置場所が異なると動作しません。
+    解析と描画は Utamite.mod2 が行い、この Script は設定値を渡すだけです。
+
+    Copyright (c) 2026 甘井ふたば
+
+    MIT License です。ライセンス文は同梱の LICENSE(配布パッケージでは License フォルダの LICENSE.txt)をご覧ください。
+    ・Script を使って動画を作る分には、ライセンスの表記や作者への連絡は必要ありません。親登録は任意です。
+    ・Script を使用した動画は収益化して頂いて構いません。歌声ライブラリ・楽曲・キャラクター・素材など、その他の権利者のものについては、各自で規約をご確認ください。
+    ・Script を配布する時は、LICENSE と THIRD_PARTY_NOTICES.txt も同梱してください。
+
+    免責事項
+    ・本 Script の作成作業を Claude に手伝ってもらっています。問題の箇所がありましたらご連絡ください。
+    ・本 Script を使用したことにより発生したいかなる損害についても、作者は一切の責任を負いません。
+    ・本 Script は個人が制作した非公式のものです。各歌声合成ソフトの開発元・販売元、UtaViewer・AviUtl2・PSDToolKit の作者とは一切関係ありません。本 Script について、これらの方々へのお問い合わせはご遠慮ください。
+    ・「VOCALOID(ボーカロイド)」はヤマハ株式会社の登録商標です。「Synthesizer V」は Dreamtonics 株式会社の商標または登録商標です。「CeVIO」は株式会社フロンティアワークスの商標または登録商標です。「VoiSona」は株式会社テクノスピーチの商標または登録商標です。その他の会社名・製品名・ソフトウェア名は、各社・各作者の商標、登録商標、または名称です。
+]]
+
+
+@Utamite
+--[[
+    歌声合成ソフトのプロジェクトファイル(PF)をピアノロールで表示します。
+    対応形式は .ustx .ust .svp .vsqx .vpr .vprx .vsq .ccs .tssln .mid .musicxml .mxl と NEUTRINO の .zip です。
+    配色は PF の種類に合わせて自動で決まります。好きな配色にしたい場合は、アニメーション効果『テーマ設定(VOCALOID 4風)』などの テーマ設定(〜風) を付けてください。
+    歌詞のアニメーション・PSDToolKit との口パク・グローなどは @Utamite.anm2 のアニメーション効果を付けて使います。
+]]
+--group:基本設定,true
+--file@project_file:PF
+--track@time_offset:オフセット(秒),-600,600,0,0.01
+--track@draw_height:縦幅,0,8192,1080,1
+--track@draw_width:横幅,0,8192,1920,1
+--check@transparent_bg:背景を透過,0
+--group:表示設定(背景),false
+--select@scroll_mode:スクロール形式=0,流れる=0,折り返す=1
+--track@view_seconds:表示秒数,0.5,24,6,0.01
+--track@view_range:表示音域(%),1,100,100,0.1
+--track@playbar_pos:再生位置(%),-100,100,-50,1
+--track@page_bars:ページ小節数,0,32,0,1
+--check@follow_notes:ノートに追従,1
+--track@follow_margin:追従余白(%),0,45,20,1
+--track@follow_ahead:先読み(秒),0,3,0.8,0.01
+--track@follow_smooth:なめらかさ,0.05,3,0.6,0.01
+--track@view_scroll:上下位置(%),-100,100,0,0.1
+--check@show_keys:鍵盤,1
+--check@show_bar_lines:小節グリッド,1
+--select@beat_lines:小節内の線=-1,非表示=0,自動=-1,全音符=1,2分音符=2,4分音符=4,8分音符=8,8分3連=12,16分音符=16,16分3連=24,32分音符=32,32分3連=48,64分音符=64,64分3連=96,128分音符=128
+--select@key_highlight:キーハイライト=1,無し=0,C=1,C#/D♭=2,D=3,D#/E♭=4,E=5,F=6,F#/G♭=7,G=8,G#/A♭=9,A=10,A#/B♭=11,B=12
+--hide@playbar_pos:scroll_mode==1
+--hide@page_bars:scroll_mode==0
+--hide@view_scroll:follow_notes==1
+--hide@follow_margin:follow_notes==0
+--hide@follow_ahead:follow_notes==0
+--hide@follow_smooth:follow_notes==0
+--group:表示設定(ノート),false
+--check@note_show_played:ノート::再生後を表示,1
+--check@note_show_current:ノート::再生中を表示,1
+--check@note_show_waiting:ノート::再生前を表示,1
+--check@note_split:ノート::再生バーの位置で分ける,0
+--track@note_zone:ノート::範囲(px),0,2000,0,1
+--check@note_highlight:発音中を強調,0
+--check@note_flash:発音時にフラッシュ,1
+--check@note_progress:進行を塗る,0
+--track@note_thickness:厚さ(%),40,100,78,1
+--track@note_round:角丸(%),0,50,20,1
+--hide@note_zone:note_split==0
+--group:表示設定(ピッチカーブ),false
+--check@pitch_show_played:ピッチカーブ::再生後を表示,1
+--check@pitch_show_current:ピッチカーブ::再生中を表示,1
+--check@pitch_show_waiting:ピッチカーブ::再生前を表示,0
+--check@pitch_split:ピッチカーブ::再生バーの位置で分ける,1
+--track@pitch_zone:ピッチカーブ::範囲(px),0,2000,32,1
+--track@pitch_fade:減衰(%),0,100,64,1
+--track@pitch_lookahead:前読み(%),0,100,0,1
+--track@pitch_width:線の太さ,0.1 ,10,4,0.1
+--select@pitch_join:つなぐ間隔=8,つながない=0,全音符=1,2分音符=2,4分音符=4,8分音符=8,8分3連=12,16分音符=16,16分3連=24,32分音符=32,32分3連=48,64分音符=64,64分3連=96,128分音符=128
+--hide@pitch_zone:pitch_split==0
+--hide@pitch_fade:pitch_show_played==0
+--hide@pitch_lookahead:pitch_show_waiting==0
+--group:表示設定(再生位置),false
+--check@show_playbar:再生バーを表示,1
+--check@show_marker:再生箇所を表示,1
+--figure@marker_shape:再生箇所::図形,円
+--track@marker_size:図形サイズ,1,100,5.5,0.1
+--track@marker_aspect:縦横比,-100,100,0,0.1
+--track@marker_line:ライン幅,0,20,0,0.1
+--check@marker_mask:再生バーをマスク,0
+--hide@marker_shape:show_marker==0
+--hide@marker_size:show_marker==0
+--hide@marker_aspect:show_marker==0
+--hide@marker_line:show_marker==0
+--hide@marker_mask:show_marker==0
+--group:表示設定(歌詞),false
+--select@lyric_mode:歌詞を表示=1,しない=-1,自動=0,ノートの中=1,ノートの上=2
+--select@lyric_color_mode:文字の色(テーマ設定が優先)=0,自動=0,白=1,黒=2,指定した色=3
+--color@lyric_color:指定した色,0xffffff
+--track@lyric_size:サイズ(px),1,500,36,1
+--font@lyric_font:フォント,Yu Gothic UI
+--select@lyric_weight:太さ=0,自動=0,Regular=400,Medium=500,Semibold=600,Bold=700,Heavy=800
+--track@lyric_edge:縁取り,0,6,0,0.1
+--hide@lyric_color_mode:lyric_mode==-1
+--hide@lyric_color:lyric_color_mode~=3
+--hide@lyric_color:lyric_mode==-1
+--hide@lyric_size:lyric_mode==-1
+--hide@lyric_font:lyric_mode==-1
+--hide@lyric_weight:lyric_mode==-1
+--hide@lyric_edge:lyric_mode==-1
+--group:表示設定(トラック),false
+--check@show_track_1:トラック1を表示,1
+--check@show_track_2:トラック2を表示,1
+--check@show_track_3:トラック3を表示,1
+--check@show_track_4:トラック4を表示,1
+--check@show_track_5:トラック5を表示,1
+--check@show_track_6:トラック6を表示,1
+--check@show_track_7:トラック7を表示,1
+--check@show_track_8:トラック8を表示,1
+--group:表示設定(パーティクル),false
+--track@particle_count:数(1秒),0,1000,70,1
+--track@particle_size:サイズ,0.1,50,3,0.1
+--figure@particle_shape:パーティクル::図形,円
+--track@particle_flow:流速(左向き),0,1000,60,1
+--group:高度な設定,false
+--track@page_slide:ページスライド,0,1,0,0.01
+--check@estimate_pitch:エンジンのピッチを推定で補う(SV/VOCALOID),1
+--track@bend_range:ベンド幅,1,24,2,1
+--select@lyric_source:歌詞の表示(SV/VOCALOID)=0,歌詞=0,発音=1,歌詞[発音]=2
+--check@show_renzoku:UTAUの連続音の表示,0
+--group
+
+
+-- 設定値
+local config = {
+    -- 定数
+    THEME_CUSTOM          = 99,                                         -- テーマ設定を使う時に Utamite.mod2 へ渡すテーマの値
+    TRACK_COUNT           = 8,                                          -- チェックボックスで選べるトラック数
+    NO_TRACK              = "999",                                      -- 全トラックをオフにした時に渡す存在しないトラック番号
+    CURVE_SAMPLES         = 64,                                         -- 軌道のサンプル数
+    THEME_EFFECTS         = {"テーマ設定(VOCALOID 4風)@Utamite", "テーマ設定(VOCALOID 6風)@Utamite", "テーマ設定(Synthesizer V風)@Utamite",
+                             "テーマ設定(CeVIO AI風)@Utamite", "テーマ設定(VoiSona風)@Utamite", "テーマ設定(OpenUtau風)@Utamite"},  -- テーマ設定のアニメーション効果名
+    THEME_BASES           = {2, 3, 4, 5, 6, 7},                         -- 各テーマ設定が真似するエディタのテーマ番号（Utamite.mod2 側の番号）
+    LYRIC_ANIM_EFFECT     = "歌詞アニメーション@Utamite",             -- 歌詞アニメーションのアニメーション効果名
+
+    -- 表示設定
+    project_file          = project_file,                               -- PF
+    time_offset           = time_offset,                                -- 時間オフセット（秒）
+    draw_width            = math.floor(draw_width),                     -- 横幅
+    draw_height           = math.floor(draw_height),                    -- 縦幅
+    track_flags           = {show_track_1, show_track_2, show_track_3, show_track_4, show_track_5, show_track_6, show_track_7, show_track_8},  -- 表示するトラック
+}
+
+local Utamite_module = obj.module("Utamite")
+
+-- 0/1 と true/false のどちらで来てもオンかどうかを返す
+local function is_on(value)
+    return value == true or (tonumber(value) or 0) ~= 0
+end
+
+-- エラーやお知らせを文字で表示
+local function show_message(text)
+    obj.setfont("", 34, 3, 0xffffff, 0x000000)
+    obj.load("text", text)
+end
+
+-- 色の値（数値 / "RRGGBB" の文字列）を数値に変換（無ければ -1）
+local function to_color(value)
+    if value == nil or value == "" then return -1 end
+    if type(value) == "string" then value = tonumber((value:gsub("^0x", "")), 16) end
+    return value or -1
+end
+
+-- 表示するトラックの番号を並べた文字列を作成（全部オンなら空文字 = 9番以降も含めて全部）
+local function make_track_list(track_flags)
+    local all_on, numbers = true, {}
+    for i = 1, config.TRACK_COUNT do
+        if is_on(track_flags[i]) then
+            numbers[#numbers + 1] = tostring(i)
+        else
+            all_on = false
+        end
+    end
+    if all_on then return "" end
+    if #numbers == 0 then return config.NO_TRACK end
+    return table.concat(numbers, " ")
+end
+
+-- アニメーション効果の設定値を取得（付いていなければ nil）
+local function get_effect_value(effect_name, item_name, time, section)
+    local ok, value
+    if time then
+        ok, value = pcall(obj.getvalue, effect_name, item_name, time, section)
+    else
+        ok, value = pcall(obj.getvalue, effect_name, item_name)
+    end
+    if ok then return value end
+    return nil
+end
+
+-- 数値の設定値を取得
+local function get_effect_number(effect_name, item_name, default_value)
+    local number = tonumber(get_effect_value(effect_name, item_name))
+    if number == nil then return default_value end
+    return number
+end
+
+-- チェックボックスの設定値を取得
+local function get_effect_check(effect_name, item_name, default_value)
+    local value = get_effect_value(effect_name, item_name)
+    if value == nil then return default_value end
+    return is_on(value)
+end
+
+-- 軌道のトラックバーをオブジェクトの長さ全体でサンプリングし、0～1 の形として返す（始点と終点が同じなら空文字 = 標準の動き）
+local function sample_curve(effect_name, item_name)
+    -- セクションごとの開始時刻
+    local section_num = obj.getoption("section_num") or 1
+    local section_times = {}
+    for i = 0, section_num - 1 do
+        section_times[i] = obj.getvalue("time", 0, i) or 0
+    end
+    section_times[section_num] = obj.getvalue("time", 0, -1) or obj.totaltime
+
+    -- セクション番号を返す
+    local function find_section(t)
+        for s = 0, section_num - 1 do
+            if t <= section_times[s + 1] then
+                return s
+            end
+        end
+        return section_num - 1
+    end
+
+    local samples = {}
+    for i = 0, config.CURVE_SAMPLES do
+        local t = i / config.CURVE_SAMPLES * obj.totaltime
+        samples[i + 1] = tonumber(get_effect_value(effect_name, item_name, t, find_section(t))) or 0
+    end
+    local first_value, last_value = samples[1], samples[config.CURVE_SAMPLES + 1]
+    if math.abs(last_value - first_value) < 1e-6 then return "" end
+    for i = 1, config.CURVE_SAMPLES + 1 do
+        samples[i] = string.format("%.4f", (samples[i] - first_value) / (last_value - first_value))
+    end
+    return table.concat(samples, ",")
+end
+
+-- 付いているテーマ設定(エディタ名風) を探す（複数付いている場合は1つ目を使う）。効果名と真似するテーマの番号を返す
+local function find_theme_effect()
+    for i, effect_name in ipairs(config.THEME_EFFECTS) do
+        if get_effect_value(effect_name, "背景(上)") ~= nil then
+            return effect_name, config.THEME_BASES[i]
+        end
+    end
+    return nil
+end
+
+-- テーマ設定(エディタ名風) の色を描画設定に追加（付いていなければ false = PF の種類に合わせた自動の配色）
+local function apply_theme(render_options)
+    local effect_name, theme_base = find_theme_effect()
+    if effect_name == nil then return false end
+    render_options.tbase = theme_base
+    -- 色（空欄は -1 = トラックの色・自動の色）
+    local color_items = {
+        tbg1 = "背景(上)", tbg2 = "背景(下)", tgrid = "グリッド", trowin = "音階の行", trowout = "音階外の行",
+        tkeyw = "白鍵", tkeyb = "黒鍵", ttext = "文字", thi = "強調の基準色", tact = "強調の枠",
+        tlit = "強調の塗り", tprogress = "進行の塗り",
+        tplay = "再生バー", tmarker = "再生箇所", tparticle = "パーティクル", tlyout = "縁取りの色",
+        tpitch = "ピッチ中",
+        tnote0 = "ノート前", tnote1 = "ノート中", tnote2 = "ノート後",
+        tline0 = "ピッチ前", tline1 = "ピッチ中", tline2 = "ピッチ後",
+        tly0 = "歌詞前", tly1 = "歌詞中", tly2 = "歌詞後",
+        tc1 = "トラック1", tc2 = "トラック2", tc3 = "トラック3", tc4 = "トラック4", tc5 = "トラック5", tc6 = "トラック6",
+        trow0 = "行(C)", trow1 = "行(C#)", trow2 = "行(D)", trow3 = "行(D#)", trow4 = "行(E)", trow5 = "行(F)",
+        trow6 = "行(F#)", trow7 = "行(G)", trow8 = "行(G#)", trow9 = "行(A)", trow10 = "行(A#)", trow11 = "行(B)",
+    }
+    for key, item_name in pairs(color_items) do
+        render_options[key] = to_color(get_effect_value(effect_name, item_name))
+    end
+    -- 濃さ・明るさ
+    local number_items = {
+        trowina = {"音階行の濃さ", 100}, trowouta = {"音階外の濃さ", 100}, trowsa = {"音ごとの濃さ", 100},
+        tflash = {"フラッシュ(%)", 70},
+    }
+    for key, item in pairs(number_items) do
+        render_options[key] = get_effect_number(effect_name, item[1], item[2])
+    end
+    render_options.trowtint = get_effect_check(effect_name, "音ごとに行の色を変える", false)
+    render_options.tpffirst = get_effect_check(effect_name, "PFのトラック色を優先", true)
+    return true
+end
+
+-- 歌詞アニメーション@Utamite の設定を描画設定に追加（軌道は AUL Receptor と同じ方法で形を読み取る）
+local function apply_lyric_animation(render_options)
+    local effect_name = config.LYRIC_ANIM_EFFECT
+    if get_effect_value(effect_name, "上昇の高さ") == nil then return end
+    render_options.lanim       = true
+    render_options.latrack     = math.floor(get_effect_number(effect_name, "トラック指定", 0))
+    render_options.laheight    = get_effect_number(effect_name, "上昇の高さ", 75)
+    render_options.lauptime    = get_effect_number(effect_name, "上昇の時間", 0.18)
+    render_options.lazoom      = get_effect_number(effect_name, "上昇時の拡大", 256)
+    render_options.ladelay     = get_effect_number(effect_name, "文字の遅れ", 0.05)
+    render_options.lafamp      = get_effect_number(effect_name, "ふよふよ幅", 4)
+    render_options.lafperiod   = get_effect_number(effect_name, "ふよふよ周期", 1.2)
+    render_options.ladowntime  = get_effect_number(effect_name, "戻りの時間", 0.25)
+    render_options.laupcurve   = sample_curve(effect_name, "上昇の軌道")
+    render_options.ladowncurve = sample_curve(effect_name, "戻りの軌道")
+end
+
+
+if Utamite_module == nil then
+    show_message("Utamite.mod2 が見つかりません。\nこの Script と同じ階層に Utamite.mod2 を配置してください。")
+    return
+end
+if config.project_file == nil or config.project_file == "" then
+    show_message("PF を選択してください。\n(.ustx .ust .svp .vsqx .vpr .vprx .vsq .ccs .tssln .mid .musicxml .mxl / NEUTRINO .zip)")
+    return
+end
+if config.draw_width <= 0 or config.draw_height <= 0 then
+    -- 縦幅・横幅が 0 の時は何も描画しない
+    obj.clearbuffer("object", 1, 1)
+    obj.alpha = 0
+    return
+end
+
+-- Utamite.mod2 に渡す描画設定（キー名は Utamite.mod2 側の名前です）
+local render_options = {
+    -- 基本画面
+    preset = 0, light = false, bgmode = is_on(transparent_bg) and 1 or 0, presetfx = false,
+    -- 表示設定(背景)
+    motion = scroll_mode, window = view_seconds, rangepct = view_range, playpos = (playbar_pos + 100) / 2, pagebars = page_bars,
+    follow = is_on(follow_notes), scrollpct = view_scroll, fmargin = follow_margin, fahead = follow_ahead, fsmooth = follow_smooth,
+    keys = is_on(show_keys), barlines = is_on(show_bar_lines), beatdiv = beat_lines, rowkey = key_highlight,
+    -- 表示設定(ノート)
+    npast = is_on(note_show_played), ncur = is_on(note_show_current), npre = is_on(note_show_waiting), nsplit = is_on(note_split), zonen = note_zone,
+    highlight = is_on(note_highlight), flash = is_on(note_flash), progress = is_on(note_progress), noteh = note_thickness, round = note_round,
+    glow = 0, glowcolor = 0, pulse = false, outline = 0, dim = 0,
+    -- 表示設定(ピッチカーブ)
+    pitch = true, lpast = is_on(pitch_show_played), lcur = is_on(pitch_show_current), lpre = is_on(pitch_show_waiting),
+    lsplit = is_on(pitch_split), zonel = pitch_zone,
+    pastfade = pitch_fade, prefade = pitch_lookahead, pitchw = pitch_width, linegap = pitch_join,
+    -- 表示設定(再生位置)
+    showplay = is_on(show_playbar), head = is_on(show_marker), headshape = marker_shape or "円", headsize = marker_size,
+    headaspect = marker_aspect, headline = marker_line, headmask = is_on(marker_mask),
+    -- 表示設定(歌詞)
+    lyrics = lyric_mode ~= -1, lyricmode = math.max(0, lyric_mode), lyricsize = 100, lyricpx = lyric_size, font = lyric_font, lyweight = lyric_weight,
+    lyout = lyric_edge, lyshadow = false, lycolormode = lyric_color_mode, lycolorc = lyric_color,
+    -- 表示設定(トラック)
+    tracks = make_track_list(config.track_flags), lyrtrack = 0,
+    col1 = -1, col2 = -1, col3 = -1, col4 = -1, col5 = -1, col6 = -1, col7 = -1, col8 = -1,
+    -- 表示設定(パーティクル)
+    sparks = true, prate = particle_count, psize = particle_size, pshape = particle_shape or "円", pflow = particle_flow,
+    -- 高度な設定
+    rowtint = true, pageslide = page_slide, estimate = is_on(estimate_pitch), bend = bend_range,
+    lyricsrc = lyric_source, utauclean = not is_on(show_renzoku),
+    lyrshow = false,
+}
+
+-- テーマ設定(エディタ名風) が付いていればその配色、無ければ PF の種類に合わせた自動の配色
+if apply_theme(render_options) then
+    render_options.preset = config.THEME_CUSTOM
+end
+apply_lyric_animation(render_options)
+
+-- 描画
+local song_time = obj.time + config.time_offset
+obj.clearbuffer("object", config.draw_width, config.draw_height)
+local pixel_data, buffer_w, buffer_h = obj.getpixeldata("object")
+local ok, error_text = Utamite_module.render(pixel_data, buffer_w, buffer_h, config.project_file, song_time, render_options)
+if not ok then
+    show_message("Utamite: " .. tostring(error_text))
+    return
+end
+obj.putpixeldata("object", pixel_data, buffer_w, buffer_h)
+
+-- @Utamite.anm2 のアニメーション効果（グロー・PSDToolKit連携）が使う情報をレイヤーごとに公開
+if _G.utamite_context == nil then
+    _G.utamite_context = {}
+end
+_G.utamite_context[obj.layer] = {
+    frame          = obj.frame,                 -- 描画したフレーム（別のオブジェクトの情報を使わない為の確認用）
+    project_file   = config.project_file,       -- PF
+    song_time      = song_time,                 -- 曲の時刻（秒）
+    render_options = render_options,            -- 描画設定
+    draw_width     = config.draw_width,         -- 横幅
+    draw_height    = config.draw_height,        -- 縦幅
+}
+
+@歌詞表示(テキスト)
+--[[
+    テキストの歌詞を、行ごとに切り替えて表示するオブジェクトです（PF の歌詞は使いません）。
+    ・『ファイルを読み込む』をONにするとテキストファイル（UTF-8 / Shift_JIS）を、OFFにすると下の入力欄の歌詞を使います。
+    ・表示タイミング『行頭で時間指定(mm:ss)』: 行の頭に「01:23 歌詞」のように時間と半角か全角のスペースを書きます。
+      最初に書いた時間で1行目になります。時間はこのオブジェクトの開始からの時間です（『オフセット(秒)』で前後にずらせます）。
+      時間だけの行（「01:30 」）は、何も表示しない行になります。
+    ・表示タイミング『中間点の位置』: 最初の中間点で1行目、次の中間点で2行目…と切り替わります（開始点〜最初の中間点は1行目の前）。
+    ・何も書いていない行も、空いた行として表示されます。
+      中間点では、『飛ばす改行』の数以下の空行の並びは飛ばし、それより多く並んだ空行はまとめて1行（中間点1つ分）として数えます。
+      間奏の所に空行をまとめて書いておけば、何も表示しない区間を作れます。
+    ・『減衰量(%)』: 前後の行は『前後の行の濃さ』で表示し、そこから1行離れるごとにこの割合ずつ薄くします（0で全部同じ濃さ）。
+    ・枠の大きさは、歌詞の中で一番長い行の幅と、表示する行数（前の行数 + 1 + 次の行数）で決まり、途中で変わりません。
+    ・ルビは「|漢字<かんじ>」のように書きます（「｜漢字《かんじ》」も使えます）。
+    ・『文字サイズ(%)』は、枠の大きさはそのままで文字だけを拡大縮小します（はみ出した分は枠で切れます）。
+    ・画像は歌詞の枠と同じ大きさです。位置・回転・拡大率は、ほかのオブジェクトと同じく標準描画で動かします（オブジェクトの位置が枠の中心）。
+    ・グローの『歌詞を光らせる』をONにすると、今の行の歌詞だけが光ります（項目はアニメーション効果 @グロー の『歌詞』と同じです）。『光り方を変える(グロー)』ONでシェーダーのグロー、OFFで AviUtl のグローです。
+]]
+--[[pixelshader@uv_lyric_light:
+// グロー (シェーダーで描くグロー)。t0: 光らせる要素だけの絵 (乗算済みアルファ)
+// p0: 幅, 高さ, 種類, シード / p1・p2・p3: 種類ごとの設定
+Texture2D tex : register(t0);
+SamplerState smp : register(s0);
+cbuffer C : register(b0) { float4 p0; float4 p1; float4 p2; float4 p3; };
+float3 gtap(float2 uv, float th)
+{
+    float3 c = tex.SampleLevel(smp, uv, 0).rgb;
+    float m = max(c.r, max(c.g, c.b));
+    float k = saturate((m - th) / max(1.0 - th, 0.001));
+    return c * k;
+}
+float hash21(float2 q)
+{
+    uint2 v = (uint2)(int2)floor(q) + (uint)p0.w * uint2(73856093u, 19349663u);
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * 1664525u; v.y += v.x * 1664525u;
+    v ^= v >> 16u;
+    v.x += v.y * 1664525u; v.y += v.x * 1664525u;
+    v ^= v >> 16u;
+    return (float)(v.x & 0xFFFFFFu) / 16777216.0;
+}
+float4 uv_lyric_light(float4 pos : SV_Position, float2 uv : TEXCOORD) : SV_Target
+{
+    float2 res = p0.xy;
+    float2 px = 1.0 / res;
+    float2 sp = uv * res;
+    float mode = p0.z;
+    float4 c0 = tex.SampleLevel(smp, uv, 0);
+    float a0 = c0.a;
+    float3 col = a0 > 0.0001 ? c0.rgb / a0 : float3(0, 0, 0);
+    // グロー: p1: 強さ, しきい値, 大きさ(px), 色指定 / p2.xyz: 色 / p3.y: 尾の長さ(0〜1), p3.z: 細かさ(輪の数)
+    float power = p1.x, th = p1.y, rad = p1.z;
+    float jt = hash21(sp * 7.0);
+    int nr = (p3.z < 0.5) ? 8 : (int)(p3.z + 0.5);
+    float kk = 3.0 * pow(4.0, (0.5 - p3.y) * 2.0);
+    float3 acc = gtap(uv, th);
+    float wsum = 1.0;
+    [loop] for (int i = 0; i < 32; i++)
+    {
+        if (i >= nr) break;
+        float fq = (float)i / max((float)nr - 1.0, 1.0); float f = 0.1 + 3.1 * fq * fq;
+        float w = 1.0 / (1.0 + f * f * kk);
+        [loop] for (int j = 0; j < 14; j++)
+        {
+            float a = ((float)j + 0.5 * (float)i + jt) * 0.4487989;
+            float fj = f * (0.85 + 0.3 * frac(jt * 7.0 + (float)i * 0.37));
+            float2 o = float2(cos(a), sin(a)) * fj * rad * px;
+            acc += gtap(uv + o, th) * w;
+            wsum += w;
+        }
+    }
+    float3 g = acc / wsum * power;
+    if (p1.w > 0.5) g = max(g.r, max(g.g, g.b)) * p2.xyz;
+    return float4(g, saturate(max(g.r, max(g.g, g.b))));
+}
+]]
+--check@from_file:ファイルを読み込む,0
+--file@lyric_file:歌詞ファイル
+--text@lyric_text:歌詞,"00:00 |歌詞<かし>をここに入力します\n00:05 1行ずつ切り替わります\n00:10 ルビは|漢字<かんじ>のように書きます"
+--hide@lyric_file:from_file==0
+--hide@lyric_text:from_file==1
+--select@timing_mode:表示タイミング=0,行頭で時間指定(mm:ss)=0,中間点の位置=1
+--track@time_shift:オフセット(秒),-60,60,0,0.01
+--hide@time_shift:timing_mode==1
+--track@skip_blank:飛ばす改行,0,10,1,1
+--hide@skip_blank:timing_mode==0
+--group:表示,true
+--select@text_align:文字揃え=1,左揃え=0,中央揃え=1,右揃え=2
+--track@text_size:表示サイズ,4,300,40,1
+--check@show_box:枠を表示,1
+--track@box_alpha:枠の濃さ(%),0,100,60,1
+--color@box_color:枠の色,0x101018
+--hide@box_alpha:show_box==0
+--hide@box_color:show_box==0
+--track@prev_lines:前の行数,0,10,1,1
+--track@next_lines:次の行数,0,10,1,1
+--track@other_alpha:前後の行の濃さ,0,100,50,1
+--track@line_decay:減衰量(%),0,100,0,1
+--select@switch_mode:切り替え方法=1,切り替え=0,上にスライド=1
+--track@slide_time:スライド時間,0,2,0.3,0.01
+--hide@slide_time:switch_mode==0
+--group:文字,true
+--font@text_font:フォント,Yu Gothic UI
+--select@text_weight:太さ=600,Regular=400,Medium=500,Semibold=600,Bold=700,Heavy=800
+--color@text_color:文字の色,0xffffff
+--track@letter_space:字間,-50,100,0,0.1
+--track@line_space:行間,-50,200,0,0.1
+--track@text_scale:文字サイズ(%),10,200,100,1
+--group:グロー,false
+--check@lyric_glow:歌詞::歌詞を光らせる,0
+--check@lyric_shader:歌詞::光り方を変える(グロー),1
+--track@lyric_power:歌詞::強さ,0,10,1,0.01
+--track@lyric_size:歌詞::大きさ,0,1000,20,1
+--track@lyric_threshold:歌詞::しきい値,0,99,0,1
+--track@lyric_tail:歌詞::尾の長さ,0,100,50,1
+--track@lyric_detail:歌詞::細かさ,2,32,8,1
+--color@lyric_color:歌詞::光色,nil
+--track@lyric_aul_power:歌詞AviUtl::強さ,0,400,40,0.01
+--track@lyric_aul_spread:歌詞AviUtl::拡散,0,500,30,1
+--track@lyric_aul_angle:歌詞AviUtl::角度,-360,360,25,0.01
+--track@lyric_aul_threshold:歌詞AviUtl::しきい値,0,100,0,0.1
+--track@lyric_aul_ratio:歌詞AviUtl::比率,0,100,100,0.1
+--track@lyric_aul_blur:歌詞AviUtl::ぼかし,0,50,1,1
+--select@lyric_aul_shape:歌詞AviUtl::形状=0,通常=0,クロス(4本)=1,クロス(6本)=2,クロス(8本)=3,クロス(10本)=4,クロス(12本)=5,ライン=6
+--color@lyric_aul_color:歌詞AviUtl::光色,nil
+--hide@lyric_shader:lyric_glow==0
+--hide@lyric_power:lyric_glow==0
+--hide@lyric_size:lyric_glow==0
+--hide@lyric_threshold:lyric_glow==0
+--hide@lyric_tail:lyric_glow==0
+--hide@lyric_detail:lyric_glow==0
+--hide@lyric_color:lyric_glow==0
+--hide@lyric_aul_power:lyric_glow==0
+--hide@lyric_aul_spread:lyric_glow==0
+--hide@lyric_aul_angle:lyric_glow==0
+--hide@lyric_aul_threshold:lyric_glow==0
+--hide@lyric_aul_ratio:lyric_glow==0
+--hide@lyric_aul_blur:lyric_glow==0
+--hide@lyric_aul_shape:lyric_glow==0
+--hide@lyric_aul_color:lyric_glow==0
+--hide@lyric_power:lyric_shader==0
+--hide@lyric_size:lyric_shader==0
+--hide@lyric_threshold:lyric_shader==0
+--hide@lyric_tail:lyric_shader==0
+--hide@lyric_detail:lyric_shader==0
+--hide@lyric_color:lyric_shader==0
+--hide@lyric_aul_power:lyric_shader==1
+--hide@lyric_aul_spread:lyric_shader==1
+--hide@lyric_aul_angle:lyric_shader==1
+--hide@lyric_aul_threshold:lyric_shader==1
+--hide@lyric_aul_ratio:lyric_shader==1
+--hide@lyric_aul_blur:lyric_shader==1
+--hide@lyric_aul_shape:lyric_shader==1
+--hide@lyric_aul_color:lyric_shader==1
+--group
+
+
+-- 設定値
+local config = {
+    -- 定数
+    GLOW_SHAPES   = {[0] = "通常", "クロス(4本)", "クロス(6本)", "クロス(8本)", "クロス(10本)", "クロス(12本)", "ライン"},  -- AviUtl のグローの形状
+    SHADER_GLOW   = 0,                                      -- シェーダーの種類番号（0=グロー）
+
+    -- 表示設定
+    from_file     = from_file ~= 0 and from_file ~= false,  -- ファイルを読み込む
+    lyric_file    = lyric_file or "",                       -- 歌詞ファイル
+    lyric_text    = lyric_text or "",                       -- 歌詞（入力欄）
+    timing_mode   = timing_mode,                            -- 表示タイミング（0=行頭で時間指定, 1=中間点の位置）
+    time_shift    = time_shift,                             -- 時間オフセット（秒）
+    skip_blank    = math.floor(skip_blank),                 -- 飛ばす改行（この数以下の空行の並びは飛ばす）
+    text_align    = text_align,                             -- 文字揃え（0=左, 1=中央, 2=右）
+    text_size     = text_size,                              -- 表示サイズ（px）
+    show_box      = show_box ~= 0 and show_box ~= false,    -- 枠を表示
+    box_alpha     = box_alpha,                              -- 枠の濃さ（%）
+    box_color     = box_color or 0x101018,                  -- 枠の色
+    prev_lines    = math.floor(prev_lines),                 -- 前の行数
+    next_lines    = math.floor(next_lines),                 -- 次の行数
+    other_alpha   = other_alpha,                            -- 前後の行の濃さ（%）
+    line_decay    = line_decay,                             -- 減衰量（今の行から1行離れるごとに薄くする%）
+    switch_mode   = switch_mode,                            -- 切り替え方法（0=切り替え, 1=上にスライド）
+    slide_time    = slide_time,                             -- スライド時間（秒）
+    text_font     = text_font or "Yu Gothic UI",            -- フォント
+    text_weight   = text_weight,                            -- 太さ
+    text_color    = text_color or 0xffffff,                 -- 文字の色
+    letter_space  = letter_space,                           -- 字間（px）
+    line_space    = line_space,                             -- 行間（px）
+    text_scale    = text_scale,                             -- 文字サイズ（枠に対する%）
+    glow_on       = lyric_glow ~= 0 and lyric_glow ~= false,      -- 歌詞を光らせる（今の行だけ）
+    glow_shader   = lyric_shader ~= 0 and lyric_shader ~= false,  -- 光り方を変える（ON=シェーダーのグロー）
+}
+
+-- グローの設定
+local glow = {
+    power         = lyric_power,         -- 強さ
+    size          = lyric_size,          -- 大きさ（px）
+    threshold     = lyric_threshold,     -- しきい値（%）
+    tail          = lyric_tail,          -- 尾の長さ（%）
+    detail        = lyric_detail,        -- 細かさ
+    color         = lyric_color,         -- 光色
+    aul_power     = lyric_aul_power,     -- AviUtl のグロー：強さ
+    aul_spread    = lyric_aul_spread,    -- AviUtl のグロー：拡散
+    aul_angle     = lyric_aul_angle,     -- AviUtl のグロー：角度
+    aul_threshold = lyric_aul_threshold, -- AviUtl のグロー：しきい値
+    aul_ratio     = lyric_aul_ratio,     -- AviUtl のグロー：比率
+    aul_blur      = lyric_aul_blur,      -- AviUtl のグロー：ぼかし
+    aul_shape     = lyric_aul_shape,     -- AviUtl のグロー：形状
+    aul_color     = lyric_aul_color,     -- AviUtl のグロー：光色
+}
+
+local Utamite_module = obj.module("Utamite")
+if Utamite_module == nil then return end
+
+-- 今の区間の番号（開始点〜最初の中間点 = 0）と、その区間に入ってからの時間
+local function get_section()
+    local section_num = obj.getoption("section_num") or 1
+    local index, start_time = 0, 0
+    for section = 1, section_num - 1 do
+        local section_time = obj.getvalue("time", 0, section)
+        if section_time ~= nil and section_time <= obj.time then index, start_time = section, section_time end
+    end
+    return index, obj.time - start_time
+end
+
+local lyric_time = obj.time + config.time_shift
+local section_index, section_elapsed = 0, -1
+if config.timing_mode == 1 then section_index, section_elapsed = get_section() end
+
+-- 光が枠の外に広がる分の余白（px）
+local glow_margin = 0
+if config.glow_on then
+    glow_margin = config.glow_shader and glow.size * 3.3 or glow.aul_spread * 1.2 + glow.aul_blur * 2
+end
+
+-- 描画設定
+local source = config.from_file and config.lyric_file or config.lyric_text
+local draw_options = {
+    align  = config.text_align,
+    size   = config.text_size,
+    box    = config.show_box,
+    boxa   = config.box_alpha,
+    boxc   = config.box_color,
+    prev   = config.prev_lines,
+    next   = config.next_lines,
+    timing = config.timing_mode,
+    font   = config.text_font,
+    weight = config.text_weight,
+    textc  = config.text_color,
+    othera = config.other_alpha,
+    skipblank = config.skip_blank,
+    track  = config.letter_space,
+    linegap = config.line_space,
+    textpct = config.text_scale,
+    decay  = config.line_decay,
+    slide  = config.switch_mode,
+    slidet = config.slide_time,
+    since  = section_elapsed,
+    margin = glow_margin,
+    only   = false,
+}
+
+-- 0xRRGGBB を R, G, B（0～1）に分解
+local function split_color(hex_color)
+    return math.floor(hex_color / 65536) % 256 / 255, math.floor(hex_color / 256) % 256 / 255, hex_color % 256 / 255
+end
+
+-- 今の画像に歌詞を描く（only = true: 今の行の文字だけ）
+local function draw_lyrics(only)
+    draw_options.only = only
+    local pixel_data, buffer_w, buffer_h = obj.getpixeldata("object")
+    local ok = Utamite_module.textlyrics(pixel_data, buffer_w, buffer_h, source, config.from_file, lyric_time, section_index, draw_options)
+    if ok then obj.putpixeldata("object", pixel_data, buffer_w, buffer_h) end
+    return ok
+end
+
+-- AviUtl のグロー（光成分のみ）をかけて、元の画像に加算で重ねる
+local function apply_aul_glow(draw_width, draw_height)
+    local effect_args = {"強さ", glow.aul_power, "拡散", glow.aul_spread, "角度", glow.aul_angle, "しきい値", glow.aul_threshold,
+        "比率", glow.aul_ratio, "ぼかし", glow.aul_blur, "形状", config.GLOW_SHAPES[glow.aul_shape] or "通常", "光成分のみ", 1, "サイズ固定", 1}
+    if glow.aul_color ~= nil then
+        effect_args[#effect_args + 1] = "光色"
+        effect_args[#effect_args + 1] = string.format("%06x", glow.aul_color)
+    end
+    obj.effect("グロー", (table.unpack or unpack)(effect_args))
+    obj.copybuffer("cache:uv_lyric_glow", "object")
+    obj.copybuffer("object", "cache:uv_lyric_base")
+    obj.setoption("drawtarget", "tempbuffer", draw_width, draw_height)
+    obj.draw()
+    obj.copybuffer("object", "cache:uv_lyric_glow")
+    obj.setoption("blend", "add")
+    obj.draw()
+    obj.setoption("blend", "none")
+    obj.setoption("drawtarget", "framebuffer")
+    obj.copybuffer("object", "tempbuffer")
+end
+
+-- シェーダーのグローを元の画像に加算で重ねる
+local function apply_shader_glow(draw_width, draw_height)
+    obj.copybuffer("cache:uv_lyric_src", "object")
+    local constants = {}
+    for i = 1, 16 do constants[i] = 0 end
+    local has_color = glow.color ~= nil
+    local red, green, blue = 1, 1, 1
+    if has_color then red, green, blue = split_color(glow.color) end
+    constants[1], constants[2], constants[3] = draw_width, draw_height, config.SHADER_GLOW
+    constants[5], constants[6], constants[7], constants[8] = glow.power, math.min(0.99, glow.threshold / 100), glow.size, has_color and 1 or 0
+    constants[9], constants[10], constants[11] = red, green, blue
+    constants[14], constants[15] = glow.tail / 100, glow.detail
+    obj.copybuffer("object", "cache:uv_lyric_base")
+    obj.pixelshader("uv_lyric_light", "object", {"cache:uv_lyric_src"}, constants, "add", "clip")
+end
+
+-- 描画（枠の大きさを測り、その大きさの透明な画像に描く）
+local box_w, box_h = Utamite_module.textlyricssize(source, config.from_file, lyric_time, section_index, draw_options)
+obj.clearbuffer("object", box_w, box_h)
+if box_w <= 1 and box_h <= 1 then return end
+if not draw_lyrics(false) then return end
+
+-- 今の行の文字だけを透明な画像に描き直して光らせ、元の画像に重ねる
+if config.glow_on then
+    obj.copybuffer("cache:uv_lyric_base", "object")
+    obj.clearbuffer("object", box_w, box_h)
+    if not draw_lyrics(true) then
+        obj.copybuffer("object", "cache:uv_lyric_base")
+        return
+    end
+    if config.glow_shader then
+        apply_shader_glow(box_w, box_h)
+    else
+        apply_aul_glow(box_w, box_h)
+    end
+end

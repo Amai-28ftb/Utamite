@@ -1,0 +1,1214 @@
+--[[
+    この Script のバージョンは【β版】です。
+
+    これは『@Utamite.obj2』に付けて使うアニメーション効果のまとめです。
+    『@Utamite.obj2』と『Utamite.mod2』はこの Script と同じ階層に配置してください。
+    どの効果も Utamite のオブジェクト以外に付けた場合は何もしません。
+
+    Copyright (c) 2026 甘井ふたば
+
+    MIT License です。ライセンス文は同梱の LICENSE(配布パッケージでは License フォルダの LICENSE.txt)をご覧ください。
+    ・Script を使って動画を作る分には、ライセンスの表記や作者への連絡は必要ありません。親登録は任意です。
+    ・Script を使用した動画は収益化して頂いて構いません。歌声ライブラリ・楽曲・キャラクター・素材など、その他の権利者のものについては、各自で規約をご確認ください。
+    ・Script を配布する時は、LICENSE と THIRD_PARTY_NOTICES.txt も同梱してください。
+
+    免責事項
+    ・本 Script の作成作業を Claude に手伝ってもらっています。問題の箇所がありましたらご連絡ください。
+    ・本 Script を使用したことにより発生したいかなる損害についても、作者は一切の責任を負いません。
+    ・本 Script は個人が制作した非公式のものです。各歌声合成ソフトの開発元・販売元、UtaViewer・AviUtl2・PSDToolKit の作者とは一切関係ありません。本 Script について、これらの方々へのお問い合わせはご遠慮ください。
+    ・「VOCALOID(ボーカロイド)」はヤマハ株式会社の登録商標です。「Synthesizer V」は Dreamtonics 株式会社の商標または登録商標です。「CeVIO」は株式会社フロンティアワークスの商標または登録商標です。「VoiSona」は株式会社テクノスピーチの商標または登録商標です。その他の会社名・製品名・ソフトウェア名は、各社・各作者の商標、登録商標、または名称です。
+]]
+
+
+@テーマ設定(VOCALOID 4風)
+--[[
+    Utamite のテーマを VOCALOID 4 風の配色にします（擬似的な配色です）。色の初期値は VOCALOID 4 風の配色です。
+    Utamite のオブジェクトに付けると、PF の種類に関係なくこの配色で描画します。好きな所だけ色を変えて使ってください。
+    何も描画しません。Utamite が obj.getvalue でここの色を読みます。
+    トラックの色は『PFのトラック色を優先』がONなら PF に入っている色（SV・VOCALOID・OpenUtau）、無ければトラック1～6 の色を使います。
+    それ以外の色を空欄にした項目は、トラックの色（歌詞・強調・進行は自動の色）になります。
+    テーマ設定を複数付けた場合は、1つ目に見つかったものだけを使います。
+]]
+--group:背景,true
+--color@bg_top_color:背景(上),0xc9c9c9
+--color@bg_bottom_color:背景(下),0xc2c2c2
+--color@grid_color:グリッド,0x555555
+--group:行,false
+--color@row_in_color:音階の行,0xd3d3d3
+--track@row_in_alpha:音階行の濃さ,0,100,100,1
+--color@row_out_color:音階外の行,0xb6b6b6
+--track@row_out_alpha:音階外の濃さ,0,100,100,1
+--check@row_tint:音ごとに行の色を変える,0
+--track@row_tint_alpha:音ごとの濃さ,0,100,100,1
+--color@row_color_c:行(C),0xd3d3d3
+--color@row_color_cs:行(C#),0xb6b6b6
+--color@row_color_d:行(D),0xd3d3d3
+--color@row_color_ds:行(D#),0xb6b6b6
+--color@row_color_e:行(E),0xd3d3d3
+--color@row_color_f:行(F),0xd3d3d3
+--color@row_color_fs:行(F#),0xb6b6b6
+--color@row_color_g:行(G),0xd3d3d3
+--color@row_color_gs:行(G#),0xb6b6b6
+--color@row_color_a:行(A),0xd3d3d3
+--color@row_color_as:行(A#),0xb6b6b6
+--color@row_color_b:行(B),0xd3d3d3
+--hide@row_tint_alpha:row_tint==0
+--hide@row_color_c:row_tint==0
+--hide@row_color_cs:row_tint==0
+--hide@row_color_d:row_tint==0
+--hide@row_color_ds:row_tint==0
+--hide@row_color_e:row_tint==0
+--hide@row_color_f:row_tint==0
+--hide@row_color_fs:row_tint==0
+--hide@row_color_g:row_tint==0
+--hide@row_color_gs:row_tint==0
+--hide@row_color_a:row_tint==0
+--hide@row_color_as:row_tint==0
+--hide@row_color_b:row_tint==0
+--group:鍵盤と文字,false
+--color@white_key_color:白鍵,0xf4f4f4
+--color@black_key_color:黒鍵,0x1b1b1b
+--color@text_color:文字,0x1a1a1a
+--group:ノート,false
+--color@note_waiting_color:ノート前,nil
+--color@note_current_color:ノート中,nil
+--color@note_played_color:ノート後,nil
+--color@highlight_color:強調の基準色,0xf6ffd2
+--color@lit_color:強調の塗り,nil
+--color@frame_color:強調の枠,0x0b7480
+--color@progress_color:進行の塗り,nil
+--track@flash_amount:フラッシュ(%),0,100,70,1
+--group:ピッチカーブ,false
+--color@pitch_waiting_color:ピッチ前,0xe8641e
+--color@pitch_current_color:ピッチ中,0xe8641e
+--color@pitch_played_color:ピッチ後,0xe8641e
+--group:歌詞,false
+--color@lyric_waiting_color:歌詞前,nil
+--color@lyric_current_color:歌詞中,nil
+--color@lyric_played_color:歌詞後,nil
+--color@lyric_edge_color:縁取りの色,nil
+--group:再生位置,false
+--color@playbar_color:再生バー,0x1fc4dd
+--color@marker_color:再生箇所,0xe8641e
+--group:パーティクル,false
+--color@particle_color:パーティクル,nil
+--group:トラックの色,false
+--check@pf_color_first:PFのトラック色を優先,1
+--color@track_color_1:トラック1,0x0097f6
+--color@track_color_2:トラック2,0x00b146
+--color@track_color_3:トラック3,0xa5172f
+--color@track_color_4:トラック4,0xff1665
+--color@track_color_5:トラック5,0xce5f8d
+--color@track_color_6:トラック6,0xb621b5
+--group
+
+-- この効果は画像を変えません。設定値は Utamite が読み取ります。
+
+
+@テーマ設定(VOCALOID 6風)
+--[[
+    Utamite のテーマを VOCALOID 6 風の配色にします（擬似的な配色です）。色の初期値は VOCALOID 6 風の配色です。
+    Utamite のオブジェクトに付けると、PF の種類に関係なくこの配色で描画します。好きな所だけ色を変えて使ってください。
+    何も描画しません。Utamite が obj.getvalue でここの色を読みます。
+    トラックの色は『PFのトラック色を優先』がONなら PF に入っている色（SV・VOCALOID・OpenUtau）、無ければトラック1～6 の色を使います。
+    それ以外の色を空欄にした項目は、トラックの色（歌詞・強調・進行は自動の色）になります。
+    テーマ設定を複数付けた場合は、1つ目に見つかったものだけを使います。
+]]
+--group:背景,true
+--color@bg_top_color:背景(上),0x18181b
+--color@bg_bottom_color:背景(下),0x141416
+--color@grid_color:グリッド,0x74748a
+--group:行,false
+--color@row_in_color:音階の行,0x202024
+--track@row_in_alpha:音階行の濃さ,0,100,100,1
+--color@row_out_color:音階外の行,0x101012
+--track@row_out_alpha:音階外の濃さ,0,100,100,1
+--check@row_tint:音ごとに行の色を変える,0
+--track@row_tint_alpha:音ごとの濃さ,0,100,100,1
+--color@row_color_c:行(C),0x202024
+--color@row_color_cs:行(C#),0x101012
+--color@row_color_d:行(D),0x202024
+--color@row_color_ds:行(D#),0x101012
+--color@row_color_e:行(E),0x202024
+--color@row_color_f:行(F),0x202024
+--color@row_color_fs:行(F#),0x101012
+--color@row_color_g:行(G),0x202024
+--color@row_color_gs:行(G#),0x101012
+--color@row_color_a:行(A),0x202024
+--color@row_color_as:行(A#),0x101012
+--color@row_color_b:行(B),0x202024
+--hide@row_tint_alpha:row_tint==0
+--hide@row_color_c:row_tint==0
+--hide@row_color_cs:row_tint==0
+--hide@row_color_d:row_tint==0
+--hide@row_color_ds:row_tint==0
+--hide@row_color_e:row_tint==0
+--hide@row_color_f:row_tint==0
+--hide@row_color_fs:row_tint==0
+--hide@row_color_g:row_tint==0
+--hide@row_color_gs:row_tint==0
+--hide@row_color_a:row_tint==0
+--hide@row_color_as:row_tint==0
+--hide@row_color_b:row_tint==0
+--group:鍵盤と文字,false
+--color@white_key_color:白鍵,0xe8e8ec
+--color@black_key_color:黒鍵,0x0d0d0f
+--color@text_color:文字,0xf2f2f6
+--group:ノート,false
+--color@note_waiting_color:ノート前,nil
+--color@note_current_color:ノート中,nil
+--color@note_played_color:ノート後,nil
+--color@highlight_color:強調の基準色,0xffd9e6
+--color@lit_color:強調の塗り,nil
+--color@frame_color:強調の枠,0xffb0c9
+--color@progress_color:進行の塗り,nil
+--track@flash_amount:フラッシュ(%),0,100,70,1
+--group:ピッチカーブ,false
+--color@pitch_waiting_color:ピッチ前,0xe0a850
+--color@pitch_current_color:ピッチ中,0xe0a850
+--color@pitch_played_color:ピッチ後,0xe0a850
+--group:歌詞,false
+--color@lyric_waiting_color:歌詞前,nil
+--color@lyric_current_color:歌詞中,nil
+--color@lyric_played_color:歌詞後,nil
+--color@lyric_edge_color:縁取りの色,nil
+--group:再生位置,false
+--color@playbar_color:再生バー,0xffffff
+--color@marker_color:再生箇所,0xe0a850
+--group:パーティクル,false
+--color@particle_color:パーティクル,nil
+--group:トラックの色,false
+--check@pf_color_first:PFのトラック色を優先,1
+--color@track_color_1:トラック1,0x0097f6
+--color@track_color_2:トラック2,0x00b146
+--color@track_color_3:トラック3,0xa5172f
+--color@track_color_4:トラック4,0xff1665
+--color@track_color_5:トラック5,0xce5f8d
+--color@track_color_6:トラック6,0xb621b5
+--group
+
+-- この効果は画像を変えません。設定値は Utamite が読み取ります。
+
+
+@テーマ設定(Synthesizer V風)
+--[[
+    Utamite のテーマを Synthesizer V 風の配色にします（擬似的な配色です）。色の初期値は Synthesizer V 風の配色です。
+    Utamite のオブジェクトに付けると、PF の種類に関係なくこの配色で描画します。好きな所だけ色を変えて使ってください。
+    何も描画しません。Utamite が obj.getvalue でここの色を読みます。
+    トラックの色は『PFのトラック色を優先』がONなら PF に入っている色（SV・VOCALOID・OpenUtau）、無ければトラック1～6 の色を使います。
+    それ以外の色を空欄にした項目は、トラックの色（歌詞・強調・進行は自動の色）になります。
+    テーマ設定を複数付けた場合は、1つ目に見つかったものだけを使います。
+]]
+--group:背景,true
+--color@bg_top_color:背景(上),0x2a2b2e
+--color@bg_bottom_color:背景(下),0x252629
+--color@grid_color:グリッド,0x8a8c94
+--group:行,false
+--color@row_in_color:音階の行,0x2e2f33
+--track@row_in_alpha:音階行の濃さ,0,100,100,1
+--color@row_out_color:音階外の行,0x232427
+--track@row_out_alpha:音階外の濃さ,0,100,100,1
+--check@row_tint:音ごとに行の色を変える,0
+--track@row_tint_alpha:音ごとの濃さ,0,100,100,1
+--color@row_color_c:行(C),0x2e2f33
+--color@row_color_cs:行(C#),0x232427
+--color@row_color_d:行(D),0x2e2f33
+--color@row_color_ds:行(D#),0x232427
+--color@row_color_e:行(E),0x2e2f33
+--color@row_color_f:行(F),0x2e2f33
+--color@row_color_fs:行(F#),0x232427
+--color@row_color_g:行(G),0x2e2f33
+--color@row_color_gs:行(G#),0x232427
+--color@row_color_a:行(A),0x2e2f33
+--color@row_color_as:行(A#),0x232427
+--color@row_color_b:行(B),0x2e2f33
+--hide@row_tint_alpha:row_tint==0
+--hide@row_color_c:row_tint==0
+--hide@row_color_cs:row_tint==0
+--hide@row_color_d:row_tint==0
+--hide@row_color_ds:row_tint==0
+--hide@row_color_e:row_tint==0
+--hide@row_color_f:row_tint==0
+--hide@row_color_fs:row_tint==0
+--hide@row_color_g:row_tint==0
+--hide@row_color_gs:row_tint==0
+--hide@row_color_a:row_tint==0
+--hide@row_color_as:row_tint==0
+--hide@row_color_b:row_tint==0
+--group:鍵盤と文字,false
+--color@white_key_color:白鍵,0xc8c8cc
+--color@black_key_color:黒鍵,0x26272a
+--color@text_color:文字,0xececf0
+--group:ノート,false
+--color@note_waiting_color:ノート前,nil
+--color@note_current_color:ノート中,nil
+--color@note_played_color:ノート後,nil
+--color@highlight_color:強調の基準色,0xe8ffc4
+--color@lit_color:強調の塗り,nil
+--color@frame_color:強調の枠,0xffffff
+--color@progress_color:進行の塗り,nil
+--track@flash_amount:フラッシュ(%),0,100,70,1
+--group:ピッチカーブ,false
+--color@pitch_waiting_color:ピッチ前,0xececf0
+--color@pitch_current_color:ピッチ中,0xececf0
+--color@pitch_played_color:ピッチ後,0xececf0
+--group:歌詞,false
+--color@lyric_waiting_color:歌詞前,nil
+--color@lyric_current_color:歌詞中,nil
+--color@lyric_played_color:歌詞後,nil
+--color@lyric_edge_color:縁取りの色,nil
+--group:再生位置,false
+--color@playbar_color:再生バー,0xececf0
+--color@marker_color:再生箇所,0xececf0
+--group:パーティクル,false
+--color@particle_color:パーティクル,nil
+--group:トラックの色,false
+--check@pf_color_first:PFのトラック色を優先,1
+--color@track_color_1:トラック1,0x79b52f
+--color@track_color_2:トラック2,0xd24e4e
+--color@track_color_3:トラック3,0x4aa3d8
+--color@track_color_4:トラック4,0xe0a93a
+--color@track_color_5:トラック5,0xa77be0
+--color@track_color_6:トラック6,0x3fc0a8
+--group
+
+-- この効果は画像を変えません。設定値は Utamite が読み取ります。
+
+
+@テーマ設定(CeVIO AI風)
+--[[
+    Utamite のテーマを CeVIO AI 風の配色にします（擬似的な配色です）。色の初期値は CeVIO AI 風の配色です。
+    Utamite のオブジェクトに付けると、PF の種類に関係なくこの配色で描画します。好きな所だけ色を変えて使ってください。
+    何も描画しません。Utamite が obj.getvalue でここの色を読みます。
+    トラックの色は『PFのトラック色を優先』がONなら PF に入っている色（SV・VOCALOID・OpenUtau）、無ければトラック1～6 の色を使います。
+    それ以外の色を空欄にした項目は、トラックの色（歌詞・強調・進行は自動の色）になります。
+    テーマ設定を複数付けた場合は、1つ目に見つかったものだけを使います。
+]]
+--group:背景,true
+--color@bg_top_color:背景(上),0x2b2b2b
+--color@bg_bottom_color:背景(下),0x262626
+--color@grid_color:グリッド,0x101010
+--group:行,false
+--color@row_in_color:音階の行,0x4e4e4e
+--track@row_in_alpha:音階行の濃さ,0,100,100,1
+--color@row_out_color:音階外の行,0x4e4e4e
+--track@row_out_alpha:音階外の濃さ,0,100,100,1
+--check@row_tint:音ごとに行の色を変える,1
+--track@row_tint_alpha:音ごとの濃さ,0,100,100,1
+--color@row_color_c:行(C),0x6f93cf
+--color@row_color_cs:行(C#),0x4e4e4e
+--color@row_color_d:行(D),0x7ba37a
+--color@row_color_ds:行(D#),0x4e4e4e
+--color@row_color_e:行(E),0xb1a85f
+--color@row_color_f:行(F),0xb88b5d
+--color@row_color_fs:行(F#),0x4e4e4e
+--color@row_color_g:行(G),0xc88583
+--color@row_color_gs:行(G#),0x4e4e4e
+--color@row_color_a:行(A),0x8266a8
+--color@row_color_as:行(A#),0x4e4e4e
+--color@row_color_b:行(B),0x5b67ab
+--hide@row_tint_alpha:row_tint==0
+--hide@row_color_c:row_tint==0
+--hide@row_color_cs:row_tint==0
+--hide@row_color_d:row_tint==0
+--hide@row_color_ds:row_tint==0
+--hide@row_color_e:row_tint==0
+--hide@row_color_f:row_tint==0
+--hide@row_color_fs:row_tint==0
+--hide@row_color_g:row_tint==0
+--hide@row_color_gs:row_tint==0
+--hide@row_color_a:row_tint==0
+--hide@row_color_as:row_tint==0
+--hide@row_color_b:row_tint==0
+--group:鍵盤と文字,false
+--color@white_key_color:白鍵,0xffffff
+--color@black_key_color:黒鍵,0x2a2a2a
+--color@text_color:文字,0xf4f4f4
+--group:ノート,false
+--color@note_waiting_color:ノート前,nil
+--color@note_current_color:ノート中,nil
+--color@note_played_color:ノート後,nil
+--color@highlight_color:強調の基準色,0xfffbd0
+--color@lit_color:強調の塗り,nil
+--color@frame_color:強調の枠,0xffffff
+--color@progress_color:進行の塗り,nil
+--track@flash_amount:フラッシュ(%),0,100,70,1
+--group:ピッチカーブ,false
+--color@pitch_waiting_color:ピッチ前,0xff6a2a
+--color@pitch_current_color:ピッチ中,0xff6a2a
+--color@pitch_played_color:ピッチ後,0xff6a2a
+--group:歌詞,false
+--color@lyric_waiting_color:歌詞前,nil
+--color@lyric_current_color:歌詞中,nil
+--color@lyric_played_color:歌詞後,nil
+--color@lyric_edge_color:縁取りの色,nil
+--group:再生位置,false
+--color@playbar_color:再生バー,0xffffff
+--color@marker_color:再生箇所,0xff6a2a
+--group:パーティクル,false
+--color@particle_color:パーティクル,nil
+--group:トラックの色,false
+--check@pf_color_first:PFのトラック色を優先,1
+--color@track_color_1:トラック1,0xf2e432
+--color@track_color_2:トラック2,0xff8f4a
+--color@track_color_3:トラック3,0x7fd6ff
+--color@track_color_4:トラック4,0x9ee07a
+--color@track_color_5:トラック5,0xe68fd0
+--color@track_color_6:トラック6,0xc9b6ff
+--group
+
+-- この効果は画像を変えません。設定値は Utamite が読み取ります。
+
+
+@テーマ設定(VoiSona風)
+--[[
+    Utamite のテーマを VoiSona 風の配色にします（擬似的な配色です）。色の初期値は VoiSona 風の配色です。
+    Utamite のオブジェクトに付けると、PF の種類に関係なくこの配色で描画します。好きな所だけ色を変えて使ってください。
+    何も描画しません。Utamite が obj.getvalue でここの色を読みます。
+    トラックの色は『PFのトラック色を優先』がONなら PF に入っている色（SV・VOCALOID・OpenUtau）、無ければトラック1～6 の色を使います。
+    それ以外の色を空欄にした項目は、トラックの色（歌詞・強調・進行は自動の色）になります。
+    テーマ設定を複数付けた場合は、1つ目に見つかったものだけを使います。
+]]
+--group:背景,true
+--color@bg_top_color:背景(上),0x0d0e13
+--color@bg_bottom_color:背景(下),0x0b0c10
+--color@grid_color:グリッド,0xc8c8d4
+--group:行,false
+--color@row_in_color:音階の行,0x000000
+--track@row_in_alpha:音階行の濃さ,0,100,0,1
+--color@row_out_color:音階外の行,0x000000
+--track@row_out_alpha:音階外の濃さ,0,100,35,1
+--check@row_tint:音ごとに行の色を変える,1
+--track@row_tint_alpha:音ごとの濃さ,0,100,34,1
+--color@row_color_c:行(C),0xc98a8a
+--color@row_color_cs:行(C#),0x14151b
+--color@row_color_d:行(D),0x6fa06f
+--color@row_color_ds:行(D#),0x14151b
+--color@row_color_e:行(E),0x5a8fb0
+--color@row_color_f:行(F),0x9a7ac0
+--color@row_color_fs:行(F#),0x14151b
+--color@row_color_g:行(G),0xb06a8a
+--color@row_color_gs:行(G#),0x14151b
+--color@row_color_a:行(A),0x7a6ac0
+--color@row_color_as:行(A#),0x14151b
+--color@row_color_b:行(B),0x6a9a9a
+--hide@row_tint_alpha:row_tint==0
+--hide@row_color_c:row_tint==0
+--hide@row_color_cs:row_tint==0
+--hide@row_color_d:row_tint==0
+--hide@row_color_ds:row_tint==0
+--hide@row_color_e:row_tint==0
+--hide@row_color_f:row_tint==0
+--hide@row_color_fs:row_tint==0
+--hide@row_color_g:row_tint==0
+--hide@row_color_gs:row_tint==0
+--hide@row_color_a:row_tint==0
+--hide@row_color_as:row_tint==0
+--hide@row_color_b:row_tint==0
+--group:鍵盤と文字,false
+--color@white_key_color:白鍵,0xfafafa
+--color@black_key_color:黒鍵,0x101114
+--color@text_color:文字,0xf2f2f6
+--group:ノート,false
+--color@note_waiting_color:ノート前,nil
+--color@note_current_color:ノート中,nil
+--color@note_played_color:ノート後,nil
+--color@highlight_color:強調の基準色,0xfff0d0
+--color@lit_color:強調の塗り,nil
+--color@frame_color:強調の枠,0xffffff
+--color@progress_color:進行の塗り,nil
+--track@flash_amount:フラッシュ(%),0,100,70,1
+--group:ピッチカーブ,false
+--color@pitch_waiting_color:ピッチ前,0xffe0a8
+--color@pitch_current_color:ピッチ中,0xffe0a8
+--color@pitch_played_color:ピッチ後,0xffe0a8
+--group:歌詞,false
+--color@lyric_waiting_color:歌詞前,nil
+--color@lyric_current_color:歌詞中,nil
+--color@lyric_played_color:歌詞後,nil
+--color@lyric_edge_color:縁取りの色,nil
+--group:再生位置,false
+--color@playbar_color:再生バー,0xf7931e
+--color@marker_color:再生箇所,0xffe0a8
+--group:パーティクル,false
+--color@particle_color:パーティクル,nil
+--group:トラックの色,false
+--check@pf_color_first:PFのトラック色を優先,1
+--color@track_color_1:トラック1,0xff9a1f
+--color@track_color_2:トラック2,0x4ad0c0
+--color@track_color_3:トラック3,0x7aa2ff
+--color@track_color_4:トラック4,0xff7aa8
+--color@track_color_5:トラック5,0xb69cff
+--color@track_color_6:トラック6,0x9be07a
+--group
+
+-- この効果は画像を変えません。設定値は Utamite が読み取ります。
+
+
+@テーマ設定(OpenUtau風)
+--[[
+    Utamite のテーマを OpenUtau 風の配色にします（擬似的な配色です）。色の初期値は OpenUtau 風の配色です。
+    Utamite のオブジェクトに付けると、PF の種類に関係なくこの配色で描画します。好きな所だけ色を変えて使ってください。
+    何も描画しません。Utamite が obj.getvalue でここの色を読みます。
+    トラックの色は『PFのトラック色を優先』がONなら PF に入っている色（SV・VOCALOID・OpenUtau）、無ければトラック1～6 の色を使います。
+    それ以外の色を空欄にした項目は、トラックの色（歌詞・強調・進行は自動の色）になります。
+    テーマ設定を複数付けた場合は、1つ目に見つかったものだけを使います。
+]]
+--group:背景,true
+--color@bg_top_color:背景(上),0xffffff
+--color@bg_bottom_color:背景(下),0xf7f7f9
+--color@grid_color:グリッド,0x8d8d9a
+--group:行,false
+--color@row_in_color:音階の行,0xfbfbfc
+--track@row_in_alpha:音階行の濃さ,0,100,100,1
+--color@row_out_color:音階外の行,0xececf0
+--track@row_out_alpha:音階外の濃さ,0,100,100,1
+--check@row_tint:音ごとに行の色を変える,0
+--track@row_tint_alpha:音ごとの濃さ,0,100,100,1
+--color@row_color_c:行(C),0xfbfbfc
+--color@row_color_cs:行(C#),0xececf0
+--color@row_color_d:行(D),0xfbfbfc
+--color@row_color_ds:行(D#),0xececf0
+--color@row_color_e:行(E),0xfbfbfc
+--color@row_color_f:行(F),0xfbfbfc
+--color@row_color_fs:行(F#),0xececf0
+--color@row_color_g:行(G),0xfbfbfc
+--color@row_color_gs:行(G#),0xececf0
+--color@row_color_a:行(A),0xfbfbfc
+--color@row_color_as:行(A#),0xececf0
+--color@row_color_b:行(B),0xfbfbfc
+--hide@row_tint_alpha:row_tint==0
+--hide@row_color_c:row_tint==0
+--hide@row_color_cs:row_tint==0
+--hide@row_color_d:row_tint==0
+--hide@row_color_ds:row_tint==0
+--hide@row_color_e:row_tint==0
+--hide@row_color_f:row_tint==0
+--hide@row_color_fs:row_tint==0
+--hide@row_color_g:row_tint==0
+--hide@row_color_gs:row_tint==0
+--hide@row_color_a:row_tint==0
+--hide@row_color_as:row_tint==0
+--hide@row_color_b:row_tint==0
+--group:鍵盤と文字,false
+--color@white_key_color:白鍵,0xffffff
+--color@black_key_color:黒鍵,0xff4f8b
+--color@text_color:文字,0x2a2a33
+--group:ノート,false
+--color@note_waiting_color:ノート前,nil
+--color@note_current_color:ノート中,nil
+--color@note_played_color:ノート後,nil
+--color@highlight_color:強調の基準色,0xd6ecff
+--color@lit_color:強調の塗り,nil
+--color@frame_color:強調の枠,0x0f5fa8
+--color@progress_color:進行の塗り,nil
+--track@flash_amount:フラッシュ(%),0,100,70,1
+--group:ピッチカーブ,false
+--color@pitch_waiting_color:ピッチ前,0xff3d7f
+--color@pitch_current_color:ピッチ中,0xff3d7f
+--color@pitch_played_color:ピッチ後,0xff3d7f
+--group:歌詞,false
+--color@lyric_waiting_color:歌詞前,nil
+--color@lyric_current_color:歌詞中,nil
+--color@lyric_played_color:歌詞後,nil
+--color@lyric_edge_color:縁取りの色,nil
+--group:再生位置,false
+--color@playbar_color:再生バー,0x6c6c7a
+--color@marker_color:再生箇所,0xff3d7f
+--group:パーティクル,false
+--color@particle_color:パーティクル,nil
+--group:トラックの色,false
+--check@pf_color_first:PFのトラック色を優先,1
+--color@track_color_1:トラック1,0xF06292
+--color@track_color_2:トラック2,0xEF5350
+--color@track_color_3:トラック3,0xFF8A65
+--color@track_color_4:トラック4,0xFBC02D
+--color@track_color_5:トラック5,0xCDDC39
+--color@track_color_6:トラック6,0x66BB6A
+--group
+
+-- この効果は画像を変えません。設定値は Utamite が読み取ります。
+
+@歌詞アニメーション
+--[[
+    ノートの歌詞を、歌い始めに飛び上がらせ、歌っている間はふよふよと浮かせ、歌い終わりに戻す為の入れ物です。何も描画しません。
+    『上昇の軌道』『戻りの軌道』のトラックバーは動きの形（イージング）を決める為のものです。0→100 に好きな移動方法を設定してください。
+    オブジェクトの長さ全体を動きの始めから終わりとして形を読み取ります（『AUL Receptor』と同じ方法です）。実際の時間は『上昇の時間』『戻りの時間』（秒）で決めます。
+    軌道を設定しない場合は標準の動きになります。
+    1つのノートに複数の文字がある場合は、1文字ずつ遅らせてウェーブさせます。
+    文字色はテーマ設定の『歌詞前』『歌詞中』『歌詞後』で決まり、1文字ずつ遅れて切り替わります。
+]]
+--track@target_track:トラック指定,0,64,0,1
+--group:飛び上がり,true
+--track@rise_curve:上昇の軌道,0,100,0,0.01
+--track@rise_height:上昇の高さ,0,500,75,0.1
+--track@rise_time:上昇の時間,0.01,3,0.18,0.01
+--track@rise_scale:上昇時の拡大,10,500,256,1
+--track@char_delay:文字の遅れ,0,1,0.05,0.01
+--group:ふよふよ,true
+--track@float_amount:ふよふよ幅,0,200,4,0.1
+--track@float_period:ふよふよ周期,0.05,10,1.2,0.01
+--group:戻り,true
+--track@fall_curve:戻りの軌道,0,100,0,0.01
+--track@fall_time:戻りの時間,0.01,3,0.25,0.01
+--group
+
+-- この効果は画像を変えません。設定値は Utamite が読み取ります。
+
+
+@PSDToolKit連携(非公式)
+--[[
+    歌っている歌詞の母音を PSDToolKit に送り、『口パク 開閉のみ』『口パク あいうえお』で口を動かします。
+    PSDToolKit は同梱していません。別途導入してください。
+    ・PSD 側の『キャラクターID』と同じ ID を入れてください。
+    ・Utamite のオブジェクトは、PSD のキャラクターより上のレイヤーに配置してください。
+    ・歌詞から作った音素の一覧（.lab）を書き出し、PSDToolKit に読ませます。伸ばし棒は直前の母音として扱います。
+      保存先は『PFと同じ場所』（<PF名>_Utamite_tr<トラック番号>.lab）か一時フォルダです。PF を保存し直すと書き直します。
+    ・『破裂音の前に口を閉じる』をONにすると、ま行・ば行・ぱ行の歌い始めに口を閉じます（「ん」の時の口）。
+    ・『口の閉じ方』で、ノート毎・母音が変わる毎・同じ母音で子音が変わる毎にも口を閉じられます。閉じる長さは『閉じる長さ』です。
+    ・『オフセット(秒)』で、Utamite 本体の時刻に対して口パクを前後にずらせます（本体の『オフセット(秒)』にさらに足します）。
+    ・PSDToolKit の内部の仕組みを使う非公式の連携です。PSDToolKit の更新で動かなくなる場合があります。
+]]
+--value@character_id:キャラクターID,""
+--track@time_shift:オフセット(秒),-10,10,0,0.01
+--track@target_track:トラック指定,0,64,0,1
+--track@consonant_sec:子音の長さ,0,0.3,0.06,0.01
+--select@close_mode:口の閉じ方=0,デフォルト=0,ノート毎に口を閉じる=1,別母音毎に口を閉じる=2,同母音別子音毎に口を閉じる=3
+--check@plosive_close:破裂音の前に口を閉じる,1
+--select@close_timing:口を閉じるタイミング=0,前の発音の最後=0,次の発音の頭(ノートの切り替わり)=1
+--track@lip_close_sec:閉じる長さ,0,0.3,0.08,0.01
+--track@open_level:開閉の強さ,0,1000,100,1
+--select@lab_destination:.labの保存先=1,一時フォルダ=0,PFと同じ場所=1
+
+
+-- 設定値
+local config = {
+    -- 定数
+    BUFFER_SIZE     = 256,                                  -- 『口パク 開閉のみ』に渡す音量データの数
+    SAMPLE_RATE     = 48000,                                -- 音量データのサンプリングレート
+
+    -- 表示設定
+    character_id    = character_id,                         -- キャラクターID
+    time_shift      = time_shift,                           -- 時間オフセット（秒）。Utamite 本体の時刻に足す
+    target_track    = math.floor(target_track),             -- トラック指定（0で自動）
+    consonant_sec   = consonant_sec,                        -- 子音の長さ（秒）
+    close_mode      = close_mode,                           -- 口の閉じ方（0=デフォルト, 1=ノート毎, 2=別母音毎, 3=同母音別子音毎）
+    plosive_close   = plosive_close ~= 0 and plosive_close ~= false,  -- 破裂音（ま行・ば行・ぱ行）の前に口を閉じる
+    close_timing    = close_timing,                         -- 口を閉じるタイミング（0=前の発音の最後, 1=次の発音の頭）
+    lip_close_sec   = lip_close_sec,                        -- 口を閉じる長さ（秒）
+    open_level      = open_level,                           -- 開閉の強さ
+    lab_destination = lab_destination or 1,                 -- .lab の保存先（0=一時フォルダ, 1=PFと同じ場所）
+}
+
+-- Utamite.obj2 が公開した情報（Utamite 以外に付けた場合は何もしない）
+local context = _G.utamite_context and _G.utamite_context[obj.layer]
+if context == nil or context.frame ~= obj.frame then return end
+
+-- PSDToolKit が導入されていない場合は何もしない
+local psdtoolkit_loaded = pcall(require, "PSDToolKit")
+if not psdtoolkit_loaded then return end
+local voice_loaded, voice_states = pcall(require, "PSDToolKit.VoiceStates")
+if not voice_loaded or voice_states == nil or voice_states.set == nil then return end
+
+local Utamite_module = obj.module("Utamite")
+if Utamite_module == nil then return end
+
+-- 口パクの時刻（Utamite 本体の時刻 + 時間オフセット）
+local lip_time = context.song_time + config.time_shift
+
+-- 今の音素と口の開き具合を取得（.lab も必要に応じて書き出される）
+local audio_path, open_ratio, phoneme, lab_rewritten = Utamite_module.lipsync(context.project_file, lip_time, context.render_options,
+    config.target_track, config.consonant_sec, config.lip_close_sec, config.lab_destination, config.close_mode, config.plosive_close, config.close_timing)
+if audio_path == nil or audio_path == "" then return end
+
+-- .lab を書き直した場合は PSDToolKit が覚えている古い内容を捨てさせる（ファイル名が同じなので自動では読み直されない）
+if lab_rewritten then
+    pcall(function() require("PSDToolKit.LabFile").clear() end)
+end
+
+-- 『口パク 開閉のみ』は音量を見るので、母音の開き具合（あ > お > え > い > う、子音・休みは 0）を音量として渡す
+local level_value = open_ratio * config.open_level
+local level_buffer = {}
+for i = 1, config.BUFFER_SIZE do
+    level_buffer[i] = level_value
+end
+
+-- 『口パク あいうえお』は音声ファイルと同じ名前の .lab を読むので、書き出した .lab の隣の（存在しない）.wav を渡す
+local voice = {
+    text                = "",
+    audio               = audio_path,
+    time                = lip_time,
+    x                   = obj.x,
+    y                   = obj.y,
+    z                   = obj.z,
+    frame               = obj.frame,
+    totalframe          = obj.totalframe,
+    totaltime           = obj.totaltime,
+    obj_id              = "Utamite:" .. tostring(obj.layer),
+    fourier_data        = level_buffer,
+    fourier_sample_rate = config.SAMPLE_RATE,
+    fourier_n           = config.BUFFER_SIZE,
+}
+local voice_id = (config.character_id ~= nil and config.character_id ~= "") and config.character_id or nil
+pcall(voice_states.set, voice_states, voice_id, obj.layer, voice)
+
+
+@グロー
+--[[
+    選んだ要素（ノート・ピッチ線・歌詞・パーティクルなど）を光らせます。要素ごとのグループに分かれています。
+    『光り方を変える(グロー)』をONにするとシェーダーのグロー、OFFにすると AviUtl のグローで光ります。
+    『トラック指定』でトラックを選ぶと、そのトラックの要素だけに効きます（0で全部）。複数付けると、トラックごとに違う光り方にできます。
+    光らせる要素ごとに描画をやり直すので、ONにする要素が増えるほど重くなります。
+]]
+--[[pixelshader@uv_light:
+// グロー (シェーダーで描くグロー)。t0: 光らせる要素だけの絵 (乗算済みアルファ)
+// p0: 幅, 高さ, 種類, シード / p1・p2・p3: 種類ごとの設定
+Texture2D tex : register(t0);
+SamplerState smp : register(s0);
+cbuffer C : register(b0) { float4 p0; float4 p1; float4 p2; float4 p3; };
+float3 gtap(float2 uv, float th)
+{
+    float3 c = tex.SampleLevel(smp, uv, 0).rgb;
+    float m = max(c.r, max(c.g, c.b));
+    float k = saturate((m - th) / max(1.0 - th, 0.001));
+    return c * k;
+}
+float hash21(float2 q)
+{
+    uint2 v = (uint2)(int2)floor(q) + (uint)p0.w * uint2(73856093u, 19349663u);
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * 1664525u; v.y += v.x * 1664525u;
+    v ^= v >> 16u;
+    v.x += v.y * 1664525u; v.y += v.x * 1664525u;
+    v ^= v >> 16u;
+    return (float)(v.x & 0xFFFFFFu) / 16777216.0;
+}
+float4 uv_light(float4 pos : SV_Position, float2 uv : TEXCOORD) : SV_Target
+{
+    float2 res = p0.xy;
+    float2 px = 1.0 / res;
+    float2 sp = uv * res;
+    float mode = p0.z;
+    float4 c0 = tex.SampleLevel(smp, uv, 0);
+    float a0 = c0.a;
+    float3 col = a0 > 0.0001 ? c0.rgb / a0 : float3(0, 0, 0);
+    // グロー: p1: 強さ, しきい値, 大きさ(px), 色指定 / p2.xyz: 色 / p3.y: 尾の長さ(0〜1), p3.z: 細かさ(輪の数)
+    float power = p1.x, th = p1.y, rad = p1.z;
+    float jt = hash21(sp * 7.0);
+    int nr = (p3.z < 0.5) ? 8 : (int)(p3.z + 0.5);
+    float kk = 3.0 * pow(4.0, (0.5 - p3.y) * 2.0);
+    float3 acc = gtap(uv, th);
+    float wsum = 1.0;
+    [loop] for (int i = 0; i < 32; i++)
+    {
+        if (i >= nr) break;
+        float fq = (float)i / max((float)nr - 1.0, 1.0); float f = 0.1 + 3.1 * fq * fq;
+        float w = 1.0 / (1.0 + f * f * kk);
+        [loop] for (int j = 0; j < 14; j++)
+        {
+            float a = ((float)j + 0.5 * (float)i + jt) * 0.4487989;
+            float fj = f * (0.85 + 0.3 * frac(jt * 7.0 + (float)i * 0.37));
+            float2 o = float2(cos(a), sin(a)) * fj * rad * px;
+            acc += gtap(uv + o, th) * w;
+            wsum += w;
+        }
+    }
+    float3 g = acc / wsum * power;
+    if (p1.w > 0.5) g = max(g.r, max(g.g, g.b)) * p2.xyz;
+    return float4(g, saturate(max(g.r, max(g.g, g.b))));
+}
+]]
+--track@target_track:トラック指定,0,64,0,1
+--group:ノート,false
+--check@note_glow:ノート::ノートを光らせる,0
+--check@note_shader:ノート::光り方を変える(グロー),1
+--track@note_power:ノート::強さ,0,10,1,0.01
+--track@note_size:ノート::大きさ,0,1000,20,1
+--track@note_threshold:ノート::しきい値,0,99,0,1
+--track@note_tail:ノート::尾の長さ,0,100,50,1
+--track@note_detail:ノート::細かさ,2,32,8,1
+--color@note_color:ノート::光色,nil
+--track@note_aul_power:ノートAviUtl::強さ,0,400,40,0.01
+--track@note_aul_spread:ノートAviUtl::拡散,0,500,30,1
+--track@note_aul_angle:ノートAviUtl::角度,-360,360,25,0.01
+--track@note_aul_threshold:ノートAviUtl::しきい値,0,100,0,0.1
+--track@note_aul_ratio:ノートAviUtl::比率,0,100,100,0.1
+--track@note_aul_blur:ノートAviUtl::ぼかし,0,50,1,1
+--select@note_aul_shape:ノートAviUtl::形状=0,通常=0,クロス(4本)=1,クロス(6本)=2,クロス(8本)=3,クロス(10本)=4,クロス(12本)=5,ライン=6
+--color@note_aul_color:ノートAviUtl::光色,nil
+--hide@note_shader:note_glow==0
+--hide@note_power:note_glow==0
+--hide@note_size:note_glow==0
+--hide@note_threshold:note_glow==0
+--hide@note_tail:note_glow==0
+--hide@note_detail:note_glow==0
+--hide@note_color:note_glow==0
+--hide@note_aul_power:note_glow==0
+--hide@note_aul_spread:note_glow==0
+--hide@note_aul_angle:note_glow==0
+--hide@note_aul_threshold:note_glow==0
+--hide@note_aul_ratio:note_glow==0
+--hide@note_aul_blur:note_glow==0
+--hide@note_aul_shape:note_glow==0
+--hide@note_aul_color:note_glow==0
+--hide@note_power:note_shader==0
+--hide@note_size:note_shader==0
+--hide@note_threshold:note_shader==0
+--hide@note_tail:note_shader==0
+--hide@note_detail:note_shader==0
+--hide@note_color:note_shader==0
+--hide@note_aul_power:note_shader==1
+--hide@note_aul_spread:note_shader==1
+--hide@note_aul_angle:note_shader==1
+--hide@note_aul_threshold:note_shader==1
+--hide@note_aul_ratio:note_shader==1
+--hide@note_aul_blur:note_shader==1
+--hide@note_aul_shape:note_shader==1
+--hide@note_aul_color:note_shader==1
+--group:ピッチ線(再生後),false
+--check@pitch_played_glow:再生後ピッチ線::再生後ピッチ線を光らせる,1
+--check@pitch_played_shader:再生後ピッチ線::光り方を変える(グロー),1
+--track@pitch_played_power:再生後ピッチ線::強さ,0,10,10,0.01
+--track@pitch_played_size:再生後ピッチ線::大きさ,0,1000,20,1
+--track@pitch_played_threshold:再生後ピッチ線::しきい値,0,99,0,1
+--track@pitch_played_tail:再生後ピッチ線::尾の長さ,0,100,50,1
+--track@pitch_played_detail:再生後ピッチ線::細かさ,2,32,8,1
+--color@pitch_played_color:再生後ピッチ線::光色,0x00ffff
+--track@pitch_played_aul_power:再生後ピッチ線AviUtl::強さ,0,400,40,0.01
+--track@pitch_played_aul_spread:再生後ピッチ線AviUtl::拡散,0,500,30,1
+--track@pitch_played_aul_angle:再生後ピッチ線AviUtl::角度,-360,360,25,0.01
+--track@pitch_played_aul_threshold:再生後ピッチ線AviUtl::しきい値,0,100,0,0.1
+--track@pitch_played_aul_ratio:再生後ピッチ線AviUtl::比率,0,100,100,0.1
+--track@pitch_played_aul_blur:再生後ピッチ線AviUtl::ぼかし,0,50,1,1
+--select@pitch_played_aul_shape:再生後ピッチ線AviUtl::形状=0,通常=0,クロス(4本)=1,クロス(6本)=2,クロス(8本)=3,クロス(10本)=4,クロス(12本)=5,ライン=6
+--color@pitch_played_aul_color:再生後ピッチ線AviUtl::光色,nil
+--hide@pitch_played_shader:pitch_played_glow==0
+--hide@pitch_played_power:pitch_played_glow==0
+--hide@pitch_played_size:pitch_played_glow==0
+--hide@pitch_played_threshold:pitch_played_glow==0
+--hide@pitch_played_tail:pitch_played_glow==0
+--hide@pitch_played_detail:pitch_played_glow==0
+--hide@pitch_played_color:pitch_played_glow==0
+--hide@pitch_played_aul_power:pitch_played_glow==0
+--hide@pitch_played_aul_spread:pitch_played_glow==0
+--hide@pitch_played_aul_angle:pitch_played_glow==0
+--hide@pitch_played_aul_threshold:pitch_played_glow==0
+--hide@pitch_played_aul_ratio:pitch_played_glow==0
+--hide@pitch_played_aul_blur:pitch_played_glow==0
+--hide@pitch_played_aul_shape:pitch_played_glow==0
+--hide@pitch_played_aul_color:pitch_played_glow==0
+--hide@pitch_played_power:pitch_played_shader==0
+--hide@pitch_played_size:pitch_played_shader==0
+--hide@pitch_played_threshold:pitch_played_shader==0
+--hide@pitch_played_tail:pitch_played_shader==0
+--hide@pitch_played_detail:pitch_played_shader==0
+--hide@pitch_played_color:pitch_played_shader==0
+--hide@pitch_played_aul_power:pitch_played_shader==1
+--hide@pitch_played_aul_spread:pitch_played_shader==1
+--hide@pitch_played_aul_angle:pitch_played_shader==1
+--hide@pitch_played_aul_threshold:pitch_played_shader==1
+--hide@pitch_played_aul_ratio:pitch_played_shader==1
+--hide@pitch_played_aul_blur:pitch_played_shader==1
+--hide@pitch_played_aul_shape:pitch_played_shader==1
+--hide@pitch_played_aul_color:pitch_played_shader==1
+--group:ピッチ線(再生前),false
+--check@pitch_waiting_glow:再生前ピッチ線::再生前ピッチ線を光らせる,0
+--check@pitch_waiting_shader:再生前ピッチ線::光り方を変える(グロー),1
+--track@pitch_waiting_power:再生前ピッチ線::強さ,0,10,10,0.01
+--track@pitch_waiting_size:再生前ピッチ線::大きさ,0,1000,20,1
+--track@pitch_waiting_threshold:再生前ピッチ線::しきい値,0,99,0,1
+--track@pitch_waiting_tail:再生前ピッチ線::尾の長さ,0,100,50,1
+--track@pitch_waiting_detail:再生前ピッチ線::細かさ,2,32,8,1
+--color@pitch_waiting_color:再生前ピッチ線::光色,0x00ffff
+--track@pitch_waiting_aul_power:再生前ピッチ線AviUtl::強さ,0,400,40,0.01
+--track@pitch_waiting_aul_spread:再生前ピッチ線AviUtl::拡散,0,500,30,1
+--track@pitch_waiting_aul_angle:再生前ピッチ線AviUtl::角度,-360,360,25,0.01
+--track@pitch_waiting_aul_threshold:再生前ピッチ線AviUtl::しきい値,0,100,0,0.1
+--track@pitch_waiting_aul_ratio:再生前ピッチ線AviUtl::比率,0,100,100,0.1
+--track@pitch_waiting_aul_blur:再生前ピッチ線AviUtl::ぼかし,0,50,1,1
+--select@pitch_waiting_aul_shape:再生前ピッチ線AviUtl::形状=0,通常=0,クロス(4本)=1,クロス(6本)=2,クロス(8本)=3,クロス(10本)=4,クロス(12本)=5,ライン=6
+--color@pitch_waiting_aul_color:再生前ピッチ線AviUtl::光色,nil
+--hide@pitch_waiting_shader:pitch_waiting_glow==0
+--hide@pitch_waiting_power:pitch_waiting_glow==0
+--hide@pitch_waiting_size:pitch_waiting_glow==0
+--hide@pitch_waiting_threshold:pitch_waiting_glow==0
+--hide@pitch_waiting_tail:pitch_waiting_glow==0
+--hide@pitch_waiting_detail:pitch_waiting_glow==0
+--hide@pitch_waiting_color:pitch_waiting_glow==0
+--hide@pitch_waiting_aul_power:pitch_waiting_glow==0
+--hide@pitch_waiting_aul_spread:pitch_waiting_glow==0
+--hide@pitch_waiting_aul_angle:pitch_waiting_glow==0
+--hide@pitch_waiting_aul_threshold:pitch_waiting_glow==0
+--hide@pitch_waiting_aul_ratio:pitch_waiting_glow==0
+--hide@pitch_waiting_aul_blur:pitch_waiting_glow==0
+--hide@pitch_waiting_aul_shape:pitch_waiting_glow==0
+--hide@pitch_waiting_aul_color:pitch_waiting_glow==0
+--hide@pitch_waiting_power:pitch_waiting_shader==0
+--hide@pitch_waiting_size:pitch_waiting_shader==0
+--hide@pitch_waiting_threshold:pitch_waiting_shader==0
+--hide@pitch_waiting_tail:pitch_waiting_shader==0
+--hide@pitch_waiting_detail:pitch_waiting_shader==0
+--hide@pitch_waiting_color:pitch_waiting_shader==0
+--hide@pitch_waiting_aul_power:pitch_waiting_shader==1
+--hide@pitch_waiting_aul_spread:pitch_waiting_shader==1
+--hide@pitch_waiting_aul_angle:pitch_waiting_shader==1
+--hide@pitch_waiting_aul_threshold:pitch_waiting_shader==1
+--hide@pitch_waiting_aul_ratio:pitch_waiting_shader==1
+--hide@pitch_waiting_aul_blur:pitch_waiting_shader==1
+--hide@pitch_waiting_aul_shape:pitch_waiting_shader==1
+--hide@pitch_waiting_aul_color:pitch_waiting_shader==1
+--group:ピッチ線(再生中),false
+--check@pitch_now_glow:再生中ピッチ線::再生中ピッチ線を光らせる,1
+--check@pitch_now_shader:再生中ピッチ線::光り方を変える(グロー),1
+--track@pitch_now_power:再生中ピッチ線::強さ,0,10,10,0.01
+--track@pitch_now_size:再生中ピッチ線::大きさ,0,1000,20,1
+--track@pitch_now_threshold:再生中ピッチ線::しきい値,0,99,0,1
+--track@pitch_now_tail:再生中ピッチ線::尾の長さ,0,100,50,1
+--track@pitch_now_detail:再生中ピッチ線::細かさ,2,32,8,1
+--color@pitch_now_color:再生中ピッチ線::光色,0x00ffff
+--track@pitch_now_aul_power:再生中ピッチ線AviUtl::強さ,0,400,40,0.01
+--track@pitch_now_aul_spread:再生中ピッチ線AviUtl::拡散,0,500,30,1
+--track@pitch_now_aul_angle:再生中ピッチ線AviUtl::角度,-360,360,25,0.01
+--track@pitch_now_aul_threshold:再生中ピッチ線AviUtl::しきい値,0,100,0,0.1
+--track@pitch_now_aul_ratio:再生中ピッチ線AviUtl::比率,0,100,100,0.1
+--track@pitch_now_aul_blur:再生中ピッチ線AviUtl::ぼかし,0,50,1,1
+--select@pitch_now_aul_shape:再生中ピッチ線AviUtl::形状=0,通常=0,クロス(4本)=1,クロス(6本)=2,クロス(8本)=3,クロス(10本)=4,クロス(12本)=5,ライン=6
+--color@pitch_now_aul_color:再生中ピッチ線AviUtl::光色,nil
+--hide@pitch_now_shader:pitch_now_glow==0
+--hide@pitch_now_power:pitch_now_glow==0
+--hide@pitch_now_size:pitch_now_glow==0
+--hide@pitch_now_threshold:pitch_now_glow==0
+--hide@pitch_now_tail:pitch_now_glow==0
+--hide@pitch_now_detail:pitch_now_glow==0
+--hide@pitch_now_color:pitch_now_glow==0
+--hide@pitch_now_aul_power:pitch_now_glow==0
+--hide@pitch_now_aul_spread:pitch_now_glow==0
+--hide@pitch_now_aul_angle:pitch_now_glow==0
+--hide@pitch_now_aul_threshold:pitch_now_glow==0
+--hide@pitch_now_aul_ratio:pitch_now_glow==0
+--hide@pitch_now_aul_blur:pitch_now_glow==0
+--hide@pitch_now_aul_shape:pitch_now_glow==0
+--hide@pitch_now_aul_color:pitch_now_glow==0
+--hide@pitch_now_power:pitch_now_shader==0
+--hide@pitch_now_size:pitch_now_shader==0
+--hide@pitch_now_threshold:pitch_now_shader==0
+--hide@pitch_now_tail:pitch_now_shader==0
+--hide@pitch_now_detail:pitch_now_shader==0
+--hide@pitch_now_color:pitch_now_shader==0
+--hide@pitch_now_aul_power:pitch_now_shader==1
+--hide@pitch_now_aul_spread:pitch_now_shader==1
+--hide@pitch_now_aul_angle:pitch_now_shader==1
+--hide@pitch_now_aul_threshold:pitch_now_shader==1
+--hide@pitch_now_aul_ratio:pitch_now_shader==1
+--hide@pitch_now_aul_blur:pitch_now_shader==1
+--hide@pitch_now_aul_shape:pitch_now_shader==1
+--hide@pitch_now_aul_color:pitch_now_shader==1
+--group:歌詞,false
+--check@lyric_glow:歌詞::歌詞を光らせる,0
+--check@lyric_shader:歌詞::光り方を変える(グロー),1
+--track@lyric_power:歌詞::強さ,0,10,1,0.01
+--track@lyric_size:歌詞::大きさ,0,1000,20,1
+--track@lyric_threshold:歌詞::しきい値,0,99,0,1
+--track@lyric_tail:歌詞::尾の長さ,0,100,50,1
+--track@lyric_detail:歌詞::細かさ,2,32,8,1
+--color@lyric_color:歌詞::光色,nil
+--track@lyric_aul_power:歌詞AviUtl::強さ,0,400,40,0.01
+--track@lyric_aul_spread:歌詞AviUtl::拡散,0,500,30,1
+--track@lyric_aul_angle:歌詞AviUtl::角度,-360,360,25,0.01
+--track@lyric_aul_threshold:歌詞AviUtl::しきい値,0,100,0,0.1
+--track@lyric_aul_ratio:歌詞AviUtl::比率,0,100,100,0.1
+--track@lyric_aul_blur:歌詞AviUtl::ぼかし,0,50,1,1
+--select@lyric_aul_shape:歌詞AviUtl::形状=0,通常=0,クロス(4本)=1,クロス(6本)=2,クロス(8本)=3,クロス(10本)=4,クロス(12本)=5,ライン=6
+--color@lyric_aul_color:歌詞AviUtl::光色,nil
+--hide@lyric_shader:lyric_glow==0
+--hide@lyric_power:lyric_glow==0
+--hide@lyric_size:lyric_glow==0
+--hide@lyric_threshold:lyric_glow==0
+--hide@lyric_tail:lyric_glow==0
+--hide@lyric_detail:lyric_glow==0
+--hide@lyric_color:lyric_glow==0
+--hide@lyric_aul_power:lyric_glow==0
+--hide@lyric_aul_spread:lyric_glow==0
+--hide@lyric_aul_angle:lyric_glow==0
+--hide@lyric_aul_threshold:lyric_glow==0
+--hide@lyric_aul_ratio:lyric_glow==0
+--hide@lyric_aul_blur:lyric_glow==0
+--hide@lyric_aul_shape:lyric_glow==0
+--hide@lyric_aul_color:lyric_glow==0
+--hide@lyric_power:lyric_shader==0
+--hide@lyric_size:lyric_shader==0
+--hide@lyric_threshold:lyric_shader==0
+--hide@lyric_tail:lyric_shader==0
+--hide@lyric_detail:lyric_shader==0
+--hide@lyric_color:lyric_shader==0
+--hide@lyric_aul_power:lyric_shader==1
+--hide@lyric_aul_spread:lyric_shader==1
+--hide@lyric_aul_angle:lyric_shader==1
+--hide@lyric_aul_threshold:lyric_shader==1
+--hide@lyric_aul_ratio:lyric_shader==1
+--hide@lyric_aul_blur:lyric_shader==1
+--hide@lyric_aul_shape:lyric_shader==1
+--hide@lyric_aul_color:lyric_shader==1
+--group:パーティクル,false
+--check@particle_glow:パーティクル::パーティクルを光らせる,1
+--check@particle_shader:パーティクル::光り方を変える(グロー),0
+--track@particle_power:パーティクル::強さ,0,10,1,0.01
+--track@particle_size:パーティクル::大きさ,0,1000,20,1
+--track@particle_threshold:パーティクル::しきい値,0,99,0,1
+--track@particle_tail:パーティクル::尾の長さ,0,100,50,1
+--track@particle_detail:パーティクル::細かさ,2,32,8,1
+--color@particle_color:パーティクル::光色,nil
+--track@particle_aul_power:パーティクルAviUtl::強さ,0,400,40,0.01
+--track@particle_aul_spread:パーティクルAviUtl::拡散,0,500,30,1
+--track@particle_aul_angle:パーティクルAviUtl::角度,-360,360,25,0.01
+--track@particle_aul_threshold:パーティクルAviUtl::しきい値,0,100,0,0.1
+--track@particle_aul_ratio:パーティクルAviUtl::比率,0,100,100,0.1
+--track@particle_aul_blur:パーティクルAviUtl::ぼかし,0,50,1,1
+--select@particle_aul_shape:パーティクルAviUtl::形状=1,通常=0,クロス(4本)=1,クロス(6本)=2,クロス(8本)=3,クロス(10本)=4,クロス(12本)=5,ライン=6
+--color@particle_aul_color:パーティクルAviUtl::光色,0x00ffff
+--hide@particle_shader:particle_glow==0
+--hide@particle_power:particle_glow==0
+--hide@particle_size:particle_glow==0
+--hide@particle_threshold:particle_glow==0
+--hide@particle_tail:particle_glow==0
+--hide@particle_detail:particle_glow==0
+--hide@particle_color:particle_glow==0
+--hide@particle_aul_power:particle_glow==0
+--hide@particle_aul_spread:particle_glow==0
+--hide@particle_aul_angle:particle_glow==0
+--hide@particle_aul_threshold:particle_glow==0
+--hide@particle_aul_ratio:particle_glow==0
+--hide@particle_aul_blur:particle_glow==0
+--hide@particle_aul_shape:particle_glow==0
+--hide@particle_aul_color:particle_glow==0
+--hide@particle_power:particle_shader==0
+--hide@particle_size:particle_shader==0
+--hide@particle_threshold:particle_shader==0
+--hide@particle_tail:particle_shader==0
+--hide@particle_detail:particle_shader==0
+--hide@particle_color:particle_shader==0
+--hide@particle_aul_power:particle_shader==1
+--hide@particle_aul_spread:particle_shader==1
+--hide@particle_aul_angle:particle_shader==1
+--hide@particle_aul_threshold:particle_shader==1
+--hide@particle_aul_ratio:particle_shader==1
+--hide@particle_aul_blur:particle_shader==1
+--hide@particle_aul_shape:particle_shader==1
+--hide@particle_aul_color:particle_shader==1
+--group:再生バー,false
+--check@playbar_glow:再生バー::再生バーを光らせる,0
+--check@playbar_shader:再生バー::光り方を変える(グロー),1
+--track@playbar_power:再生バー::強さ,0,10,1,0.01
+--track@playbar_size:再生バー::大きさ,0,1000,20,1
+--track@playbar_threshold:再生バー::しきい値,0,99,0,1
+--track@playbar_tail:再生バー::尾の長さ,0,100,50,1
+--track@playbar_detail:再生バー::細かさ,2,32,8,1
+--color@playbar_color:再生バー::光色,nil
+--track@playbar_aul_power:再生バーAviUtl::強さ,0,400,40,0.01
+--track@playbar_aul_spread:再生バーAviUtl::拡散,0,500,30,1
+--track@playbar_aul_angle:再生バーAviUtl::角度,-360,360,25,0.01
+--track@playbar_aul_threshold:再生バーAviUtl::しきい値,0,100,0,0.1
+--track@playbar_aul_ratio:再生バーAviUtl::比率,0,100,100,0.1
+--track@playbar_aul_blur:再生バーAviUtl::ぼかし,0,50,1,1
+--select@playbar_aul_shape:再生バーAviUtl::形状=0,通常=0,クロス(4本)=1,クロス(6本)=2,クロス(8本)=3,クロス(10本)=4,クロス(12本)=5,ライン=6
+--color@playbar_aul_color:再生バーAviUtl::光色,nil
+--hide@playbar_shader:playbar_glow==0
+--hide@playbar_power:playbar_glow==0
+--hide@playbar_size:playbar_glow==0
+--hide@playbar_threshold:playbar_glow==0
+--hide@playbar_tail:playbar_glow==0
+--hide@playbar_detail:playbar_glow==0
+--hide@playbar_color:playbar_glow==0
+--hide@playbar_aul_power:playbar_glow==0
+--hide@playbar_aul_spread:playbar_glow==0
+--hide@playbar_aul_angle:playbar_glow==0
+--hide@playbar_aul_threshold:playbar_glow==0
+--hide@playbar_aul_ratio:playbar_glow==0
+--hide@playbar_aul_blur:playbar_glow==0
+--hide@playbar_aul_shape:playbar_glow==0
+--hide@playbar_aul_color:playbar_glow==0
+--hide@playbar_power:playbar_shader==0
+--hide@playbar_size:playbar_shader==0
+--hide@playbar_threshold:playbar_shader==0
+--hide@playbar_tail:playbar_shader==0
+--hide@playbar_detail:playbar_shader==0
+--hide@playbar_color:playbar_shader==0
+--hide@playbar_aul_power:playbar_shader==1
+--hide@playbar_aul_spread:playbar_shader==1
+--hide@playbar_aul_angle:playbar_shader==1
+--hide@playbar_aul_threshold:playbar_shader==1
+--hide@playbar_aul_ratio:playbar_shader==1
+--hide@playbar_aul_blur:playbar_shader==1
+--hide@playbar_aul_shape:playbar_shader==1
+--hide@playbar_aul_color:playbar_shader==1
+--group:再生箇所,false
+--check@marker_glow:再生箇所::再生箇所を光らせる,0
+--check@marker_shader:再生箇所::光り方を変える(グロー),1
+--track@marker_power:再生箇所::強さ,0,10,1,0.01
+--track@marker_size:再生箇所::大きさ,0,1000,20,1
+--track@marker_threshold:再生箇所::しきい値,0,99,0,1
+--track@marker_tail:再生箇所::尾の長さ,0,100,50,1
+--track@marker_detail:再生箇所::細かさ,2,32,8,1
+--color@marker_color:再生箇所::光色,nil
+--track@marker_aul_power:再生箇所AviUtl::強さ,0,400,40,0.01
+--track@marker_aul_spread:再生箇所AviUtl::拡散,0,500,30,1
+--track@marker_aul_angle:再生箇所AviUtl::角度,-360,360,25,0.01
+--track@marker_aul_threshold:再生箇所AviUtl::しきい値,0,100,0,0.1
+--track@marker_aul_ratio:再生箇所AviUtl::比率,0,100,100,0.1
+--track@marker_aul_blur:再生箇所AviUtl::ぼかし,0,50,1,1
+--select@marker_aul_shape:再生箇所AviUtl::形状=0,通常=0,クロス(4本)=1,クロス(6本)=2,クロス(8本)=3,クロス(10本)=4,クロス(12本)=5,ライン=6
+--color@marker_aul_color:再生箇所AviUtl::光色,nil
+--hide@marker_shader:marker_glow==0
+--hide@marker_power:marker_glow==0
+--hide@marker_size:marker_glow==0
+--hide@marker_threshold:marker_glow==0
+--hide@marker_tail:marker_glow==0
+--hide@marker_detail:marker_glow==0
+--hide@marker_color:marker_glow==0
+--hide@marker_aul_power:marker_glow==0
+--hide@marker_aul_spread:marker_glow==0
+--hide@marker_aul_angle:marker_glow==0
+--hide@marker_aul_threshold:marker_glow==0
+--hide@marker_aul_ratio:marker_glow==0
+--hide@marker_aul_blur:marker_glow==0
+--hide@marker_aul_shape:marker_glow==0
+--hide@marker_aul_color:marker_glow==0
+--hide@marker_power:marker_shader==0
+--hide@marker_size:marker_shader==0
+--hide@marker_threshold:marker_shader==0
+--hide@marker_tail:marker_shader==0
+--hide@marker_detail:marker_shader==0
+--hide@marker_color:marker_shader==0
+--hide@marker_aul_power:marker_shader==1
+--hide@marker_aul_spread:marker_shader==1
+--hide@marker_aul_angle:marker_shader==1
+--hide@marker_aul_threshold:marker_shader==1
+--hide@marker_aul_ratio:marker_shader==1
+--hide@marker_aul_blur:marker_shader==1
+--hide@marker_aul_shape:marker_shader==1
+--hide@marker_aul_color:marker_shader==1
+--group
+
+-- 設定値
+local config = {
+    -- 定数
+    GLOW_SHAPES   = {[0] = "通常", "クロス(4本)", "クロス(6本)", "クロス(8本)", "クロス(10本)", "クロス(12本)", "ライン"},  -- AviUtl のグローの形状
+    SHADER_GLOW   = 0,                                      -- シェーダーの種類番号（0=グロー）
+
+    -- 表示設定
+    target_track  = math.floor(target_track),              -- トラック指定（0で全部）
+}
+
+-- Utamite.obj2 が公開した情報（Utamite 以外に付けた場合は何もしない）
+local context = _G.utamite_context and _G.utamite_context[obj.layer]
+if context == nil or context.frame ~= obj.frame then return end
+
+local Utamite_module = obj.module("Utamite")
+if Utamite_module == nil then return end
+
+local draw_width, draw_height = context.draw_width, context.draw_height
+
+-- 描画設定を複製（元の設定を書き換えない為）
+local render_options = {}
+for key, value in pairs(context.render_options) do
+    render_options[key] = value
+end
+render_options.onlytrack = config.target_track
+
+-- 0/1 と true/false のどちらで来てもオンかどうかを返す
+local function is_on(value)
+    return value == true or (tonumber(value) or 0) ~= 0
+end
+
+-- 0xRRGGBB を R, G, B（0～1）に分解
+local function split_color(hex_color)
+    return math.floor(hex_color / 65536) % 256 / 255, math.floor(hex_color / 256) % 256 / 255, hex_color % 256 / 255
+end
+
+-- AviUtl のグロー（光成分のみ）をかけて、元の画像に加算で重ねる
+local function apply_aul_glow(glow)
+    local effect_args = {"強さ", glow.aul_power, "拡散", glow.aul_spread, "角度", glow.aul_angle, "しきい値", glow.aul_threshold,
+        "比率", glow.aul_ratio, "ぼかし", glow.aul_blur, "形状", config.GLOW_SHAPES[glow.aul_shape] or "通常", "光成分のみ", 1, "サイズ固定", 1}
+    if glow.aul_color ~= nil then
+        effect_args[#effect_args + 1] = "光色"
+        effect_args[#effect_args + 1] = string.format("%06x", glow.aul_color)
+    end
+    obj.effect("グロー", (table.unpack or unpack)(effect_args))
+    obj.copybuffer("cache:uv_glow", "object")
+    obj.copybuffer("object", "cache:uv_base")
+    obj.setoption("drawtarget", "tempbuffer", draw_width, draw_height)
+    obj.draw()
+    obj.copybuffer("object", "cache:uv_glow")
+    obj.setoption("blend", "add")
+    obj.draw()
+    obj.setoption("blend", "none")
+    obj.setoption("drawtarget", "framebuffer")
+    obj.copybuffer("object", "tempbuffer")
+end
+
+-- シェーダーのグローを元の画像に加算で重ねる
+local function apply_shader_glow(glow)
+    obj.copybuffer("cache:uv_src", "object")
+    local constants = {}
+    for i = 1, 16 do constants[i] = 0 end
+    local has_color = glow.color ~= nil
+    local red, green, blue = 1, 1, 1
+    if has_color then red, green, blue = split_color(glow.color) end
+    constants[1], constants[2], constants[3] = draw_width, draw_height, config.SHADER_GLOW
+    constants[5], constants[6], constants[7], constants[8] = glow.power, math.min(0.99, glow.threshold / 100), glow.size, has_color and 1 or 0
+    constants[9], constants[10], constants[11] = red, green, blue
+    constants[14], constants[15] = glow.tail / 100, glow.detail
+    obj.copybuffer("object", "cache:uv_base")
+    obj.pixelshader("uv_light", "object", {"cache:uv_src"}, constants, "add", "clip")
+end
+
+-- 要素だけを透明な画像に描き直して光らせ、今の画像に重ねる
+local function apply_glow(element_bit, glow)
+    if not is_on(glow.enabled) then return end
+    obj.copybuffer("cache:uv_base", "object")
+    render_options.only = element_bit
+    obj.clearbuffer("object", draw_width, draw_height)
+    local pixel_data, buffer_w, buffer_h = obj.getpixeldata("object")
+    if not Utamite_module.render(pixel_data, buffer_w, buffer_h, context.project_file, context.song_time, render_options) then
+        obj.copybuffer("object", "cache:uv_base")
+        return
+    end
+    obj.putpixeldata("object", pixel_data, buffer_w, buffer_h)
+    if is_on(glow.use_shader) then
+        apply_shader_glow(glow)
+    else
+        apply_aul_glow(glow)
+    end
+end
+
+-- 要素ごとの設定をまとめる
+local function make_glow(enabled, use_shader, power, size, threshold, tail, detail, color, aul_power, aul_spread, aul_angle, aul_threshold, aul_ratio, aul_blur, aul_shape, aul_color)
+    return {
+        enabled       = enabled,        -- 光らせる
+        use_shader    = use_shader,     -- 光り方を変える（ON=シェーダーのグロー）
+        power         = power,          -- 強さ
+        size          = size,           -- 大きさ（px）
+        threshold     = threshold,      -- しきい値（%）
+        tail          = tail,           -- 尾の長さ（%）
+        detail        = detail,         -- 細かさ
+        color         = color,          -- 光色
+        aul_power     = aul_power,      -- AviUtl のグロー：強さ
+        aul_spread    = aul_spread,     -- AviUtl のグロー：拡散
+        aul_angle     = aul_angle,      -- AviUtl のグロー：角度
+        aul_threshold = aul_threshold,  -- AviUtl のグロー：しきい値
+        aul_ratio     = aul_ratio,      -- AviUtl のグロー：比率
+        aul_blur      = aul_blur,       -- AviUtl のグロー：ぼかし
+        aul_shape     = aul_shape,      -- AviUtl のグロー：形状
+        aul_color     = aul_color,      -- AviUtl のグロー：光色
+    }
+end
+
+-- 奥にあるものから順に重ねる（要素番号は Utamite.mod2 側の番号です）
+apply_glow(32, make_glow(note_glow, note_shader, note_power, note_size, note_threshold, note_tail, note_detail, note_color, note_aul_power, note_aul_spread, note_aul_angle, note_aul_threshold, note_aul_ratio, note_aul_blur, note_aul_shape, note_aul_color))  -- ノート
+apply_glow(16, make_glow(pitch_played_glow, pitch_played_shader, pitch_played_power, pitch_played_size, pitch_played_threshold, pitch_played_tail, pitch_played_detail, pitch_played_color, pitch_played_aul_power, pitch_played_aul_spread, pitch_played_aul_angle, pitch_played_aul_threshold, pitch_played_aul_ratio, pitch_played_aul_blur, pitch_played_aul_shape, pitch_played_aul_color))  -- ピッチ線(再生後)
+apply_glow(128, make_glow(pitch_waiting_glow, pitch_waiting_shader, pitch_waiting_power, pitch_waiting_size, pitch_waiting_threshold, pitch_waiting_tail, pitch_waiting_detail, pitch_waiting_color, pitch_waiting_aul_power, pitch_waiting_aul_spread, pitch_waiting_aul_angle, pitch_waiting_aul_threshold, pitch_waiting_aul_ratio, pitch_waiting_aul_blur, pitch_waiting_aul_shape, pitch_waiting_aul_color))  -- ピッチ線(再生前)
+apply_glow(4, make_glow(pitch_now_glow, pitch_now_shader, pitch_now_power, pitch_now_size, pitch_now_threshold, pitch_now_tail, pitch_now_detail, pitch_now_color, pitch_now_aul_power, pitch_now_aul_spread, pitch_now_aul_angle, pitch_now_aul_threshold, pitch_now_aul_ratio, pitch_now_aul_blur, pitch_now_aul_shape, pitch_now_aul_color))  -- ピッチ線(再生中)
+apply_glow(64, make_glow(lyric_glow, lyric_shader, lyric_power, lyric_size, lyric_threshold, lyric_tail, lyric_detail, lyric_color, lyric_aul_power, lyric_aul_spread, lyric_aul_angle, lyric_aul_threshold, lyric_aul_ratio, lyric_aul_blur, lyric_aul_shape, lyric_aul_color))  -- 歌詞
+apply_glow(2, make_glow(particle_glow, particle_shader, particle_power, particle_size, particle_threshold, particle_tail, particle_detail, particle_color, particle_aul_power, particle_aul_spread, particle_aul_angle, particle_aul_threshold, particle_aul_ratio, particle_aul_blur, particle_aul_shape, particle_aul_color))  -- パーティクル
+apply_glow(1, make_glow(playbar_glow, playbar_shader, playbar_power, playbar_size, playbar_threshold, playbar_tail, playbar_detail, playbar_color, playbar_aul_power, playbar_aul_spread, playbar_aul_angle, playbar_aul_threshold, playbar_aul_ratio, playbar_aul_blur, playbar_aul_shape, playbar_aul_color))  -- 再生バー
+apply_glow(8, make_glow(marker_glow, marker_shader, marker_power, marker_size, marker_threshold, marker_tail, marker_detail, marker_color, marker_aul_power, marker_aul_spread, marker_aul_angle, marker_aul_threshold, marker_aul_ratio, marker_aul_blur, marker_aul_shape, marker_aul_color))  -- 再生箇所
