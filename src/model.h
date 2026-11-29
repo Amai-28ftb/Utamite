@@ -43,6 +43,8 @@ struct Note {
     ULyric uk;
     std::string uOld;
     bool uOldRest = false;
+    // UTAU: エンベロープの点(曲の時刻(秒), 音量(%))。.ust の時だけ入る
+    std::vector<std::pair<double, double>> env;
 };
 
 struct Track {

@@ -2,7 +2,6 @@
 歌声合成ソフトのプロジェクトファイル(PF)を読み込んで、ピッチカーブと歌詞つきのピアノロールとして表示する調声晒し用スクリプトです。
 読み方は「歌 見て」です。
 [UtaViewer](https://github.com/ryder-flyder/utaviewer)(ryderflyder 氏、MIT License)を元に、AviUtl2 向けに機能を足したり減らしたりしています。
-詳しい使い方については [Notion](https://tourmaline-rock-7c0.notion.site/Utamite-Wiki-426bea655f6480a3b987e7429b8d8d5e?pvs=74) をご覧ください。
 
 対応形式は以下の通りです。
 - Synthesizer V：.svp
@@ -31,7 +30,12 @@
 - [Releases](https://github.com/Amai-28ftb/Utamite/releases) から zip をダウンロードして、解凍してください。
 - 解凍したフォルダの中の `Script` フォルダにある `@Utamite.obj2`・`@Utamite.anm2`・`Utamite.mod2` の3つを、`C:\ProgramData\aviutl2\Script` か、その中に作ったフォルダに置いてください。その際、全て同じフォルダに置いてください。
 - `License` フォルダにはライセンス文が入っています。動作には不要ですが、Script を配布する時は一緒に同梱してください。`package.txt` は説明書です。
-- 詳しい使い方については [Notion](https://tourmaline-rock-7c0.notion.site/Utamite-Wiki-426bea655f6480a3b987e7429b8d8d5e?pvs=74) をご覧ください。
+- カスタムオブジェクトの「Utamite」を置いて、PF(Project File) を選んでください。PF は保存し直すと自動で読み直します。
+- 配色や動きを変更したい場合は アニメーション効果を Utamite のオブジェクトに付けてください。テーマ設定が付けられていない場合は自動で PF の種類に合わせた配色になります。
+- 「歌詞表示(テキスト)」の歌詞は以下の様に書きます。
+  - 行の頭に `01:23 歌詞` の様に時間と半角か全角のスペースを書くと、その時間で切り替わります(`[01:23.45]` の形も使えます)。
+  - 表示タイミングを「中間点の位置」にすると、最初の中間点で1行目、以降は中間点ごとに次の行へ切り替わります。空行をまとめて書くと、何も表示しない区間を作れます。
+  - `|漢字<かんじ>` 若しくは `｜漢字《かんじ》` でルビを振ることができます。
 
 ## 内容物
 ### @Utamite.obj2
@@ -44,6 +48,7 @@
 - テーマ設定(CeVIO AI風)：配色を CeVIO AI 風にします。同上。
 - テーマ設定(VoiSona風)：配色を VoiSona 風にします。同上。
 - テーマ設定(OpenUtau風)：配色を OpenUtau 風にします。同上。
+- テーマ設定(UTAU風)：配色を UTAU 風にします。同上。ノートも UTAU 風(下側の線とエンベロープの枠)で描き、.ust のエンベロープを読み込むこともできます。
 - 歌詞アニメーション：ノートの歌詞が、歌い始めに飛び上がり、歌っている間はふよふよ浮かび、歌い終わりに戻ります。軌道のトラックバーで動きの形を決められます(AUL Receptorと同じ形式)。
 - PSDToolKit連携(非公式)：歌っている歌詞の母音を PSDToolKit に送り、「口パク 開閉のみ」「口パク あいうえお」でキャラクターの口を動かします。 [PSDToolKit](https://github.com/oov/aviutl2_psdtoolkit2) は別途導入してください。
 - グロー：ノート・ピッチ線・歌詞・パーティクル・再生バー・再生箇所を光らせます。

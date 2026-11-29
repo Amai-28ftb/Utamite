@@ -485,6 +485,22 @@ static std::shared_ptr<Project> ParseUst(const std::string& bytes) {
         double nn_ = ToInt(kv(s, "NoteNum"));
         Note nn = MakeNote(t0, t1, OrDefault(nn_, 60), lyr, offs);
         nn.hasU = true; nn.uk = UtauLyric(rawL); nn.uOld = nn.lyric; nn.uOldRest = false;
+        // エンベロープ: p1,p2,p3,v1,v2,v3,v4,%,p4,p5,v5(ミリ秒と%)。p1・p2 は頭から、p3・p4 は終わりから、p5 は p2 の後ろ
+        {
+            std::string envText = Trim(kv(s, "Envelope"));
+            if (envText.empty()) envText = "0,5,35,0,100,100,0"; // UTAU の初期値
+            auto f = SplitString(envText, ',');
+            auto num = [&](size_t i, double d) { double v = i < f.size() ? ToNumber(Trim(f[i])) : kNaN; return std::isfinite(v) ? v : d; };
+            double pre = ToNumber(Trim(kv(s, "PreUtterance")));
+            double start = t0 - (std::isfinite(pre) ? pre / 1000 : 0); // 先行発声が書いてある時だけ左にずらす
+            double p1 = num(0, 0), p2 = num(1, 5), p3 = num(2, 35), p4 = num(8, 0), p5 = num(9, kNaN);
+            double a1 = start + p1 / 1000, a2 = a1 + p2 / 1000, a4 = t1 - p4 / 1000, a3 = a4 - p3 / 1000;
+            nn.env.push_back({ a1, num(3, 0) });
+            nn.env.push_back({ a2, num(4, 100) });
+            if (std::isfinite(p5)) nn.env.push_back({ a2 + p5 / 1000, num(10, 100) });
+            nn.env.push_back({ a3, num(5, 100) });
+            nn.env.push_back({ a4, num(6, 0) });
+        }
         tr.notes.push_back(std::move(nn));
     }
     P->tracks.push_back(std::move(tr));

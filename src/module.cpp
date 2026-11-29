@@ -213,6 +213,14 @@ static Opts ReadOptions(SCRIPT_MODULE_PARAM* param, int index) {
             opts.cPal.push_back(value >= 0 ? (uint32_t)std::llround(value) & 0xffffff : 0);
         }
         opts.customBase = getInt("tbase");
+        // エンベロープの設定(テーマ設定(UTAU風) の時だけ obj2 が渡す)
+        if (getBool("tenvset")) {
+            opts.envFromUst = getBool("tenvust");
+            opts.envStartMs = getNumber("tenvsms");
+            opts.envStartDeg = getNumber("tenvsdeg");
+            opts.envEndMs = getNumber("tenvems");
+            opts.envEndDeg = getNumber("tenvedeg");
+        }
         // 音ごとに行の色を変える
         opts.cRowTint = getBool("trowtint");
         opts.cRowsA = getNumber("trowsa");

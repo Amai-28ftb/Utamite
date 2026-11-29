@@ -529,6 +529,102 @@
 
 -- この効果は画像を変えません。設定値は Utamite が読み取ります。
 
+@テーマ設定(UTAU風)
+--[[
+    Utamite のテーマを UTAU 風の配色にします（擬似的な配色です）。色の初期値は UTAU 風の配色です。
+    Utamite のオブジェクトに付けると、PF の種類に関係なくこの配色で描画します。好きな所だけ色を変えて使ってください。
+    何も描画しません。Utamite が obj.getvalue でここの色を読みます。
+    トラックの色は『PFのトラック色を優先』がONなら PF に入っている色（SV・VOCALOID・OpenUtau）、無ければトラック1～6 の色を使います。
+    それ以外の色を空欄にした項目は、トラックの色（歌詞・強調・進行は自動の色）になります。
+    テーマ設定を複数付けた場合は、1つ目に見つかったものだけを使います。
+    ノートは UTAU 風に、下側の線と、左右を斜めにした細い枠(エンベロープ)で描きます。
+    ・『.ust のエンベロープを読み込む』をONにすると、PF が .ust の時は保存されているエンベロープの形で枠を描きます。
+      先行発声は .ust に書いてある時だけ反映します(音源の oto.ini は読みません)。
+    ・.ust 以外の PF の時や OFF の時は、下の4つの設定で台形の枠を描きます。
+      『開始をずらす』『終了をずらす』はミリ秒で、マイナスで左、プラスで右にずれます。
+      『開始の角度』『終了の角度』は 0 で垂直です。開始は下の点を基準に右へ、終了は下の点を基準に左へ傾きます。
+]]
+--group:背景,true
+--color@bg_top_color:背景(上),0xffffff
+--color@bg_bottom_color:背景(下),0xffffff
+--color@grid_color:グリッド,0x9020d0
+--group:行,false
+--color@row_in_color:音階の行,0xffffff
+--track@row_in_alpha:音階行の濃さ,0,100,100,1
+--color@row_out_color:音階外の行,0xdcdcdc
+--track@row_out_alpha:音階外の濃さ,0,100,100,1
+--check@row_tint:音ごとに行の色を変える,0
+--track@row_tint_alpha:音ごとの濃さ,0,100,100,1
+--color@row_color_c:行(C),0xffffff
+--color@row_color_cs:行(C#),0xdcdcdc
+--color@row_color_d:行(D),0xffffff
+--color@row_color_ds:行(D#),0xdcdcdc
+--color@row_color_e:行(E),0xffffff
+--color@row_color_f:行(F),0xffffff
+--color@row_color_fs:行(F#),0xdcdcdc
+--color@row_color_g:行(G),0xffffff
+--color@row_color_gs:行(G#),0xdcdcdc
+--color@row_color_a:行(A),0xffffff
+--color@row_color_as:行(A#),0xdcdcdc
+--color@row_color_b:行(B),0xffffff
+--hide@row_tint_alpha:row_tint==0
+--hide@row_color_c:row_tint==0
+--hide@row_color_cs:row_tint==0
+--hide@row_color_d:row_tint==0
+--hide@row_color_ds:row_tint==0
+--hide@row_color_e:row_tint==0
+--hide@row_color_f:row_tint==0
+--hide@row_color_fs:row_tint==0
+--hide@row_color_g:row_tint==0
+--hide@row_color_gs:row_tint==0
+--hide@row_color_a:row_tint==0
+--hide@row_color_as:row_tint==0
+--hide@row_color_b:row_tint==0
+--group:鍵盤と文字,false
+--color@white_key_color:白鍵,0xffffff
+--color@black_key_color:黒鍵,0x3a3a3a
+--color@text_color:文字,0x000000
+--group:ノート,false
+--color@note_waiting_color:ノート前,nil
+--color@note_current_color:ノート中,nil
+--color@note_played_color:ノート後,nil
+--color@highlight_color:強調の基準色,0xd0f0ff
+--color@lit_color:強調の塗り,nil
+--color@frame_color:強調の枠,0x0090d0
+--color@progress_color:進行の塗り,nil
+--track@flash_amount:フラッシュ(%),0,100,70,1
+--group:エンベロープの設定,false
+--check@env_from_ust:.ust のエンベロープを読み込む,0
+--track@env_start_shift:開始をずらす,-500,500,-20,1
+--track@env_start_angle:開始の角度,0,80,15,0.1
+--track@env_end_shift:終了をずらす,-500,500,20,1
+--track@env_end_angle:終了の角度,0,80,15,0.1
+--group:ピッチカーブ,false
+--color@pitch_waiting_color:ピッチ前,0x2828ff
+--color@pitch_current_color:ピッチ中,0x2828ff
+--color@pitch_played_color:ピッチ後,0x2828ff
+--group:歌詞,false
+--color@lyric_waiting_color:歌詞前,0x000000
+--color@lyric_current_color:歌詞中,0x000000
+--color@lyric_played_color:歌詞後,0x000000
+--color@lyric_edge_color:縁取りの色,nil
+--group:再生位置,false
+--color@playbar_color:再生バー,0xff3030
+--color@marker_color:再生箇所,0x2828ff
+--group:パーティクル,false
+--color@particle_color:パーティクル,nil
+--group:トラックの色,false
+--check@pf_color_first:PFのトラック色を優先,1
+--color@track_color_1:トラック1,0x1eb4f0
+--color@track_color_2:トラック2,0xf05a8c
+--color@track_color_3:トラック3,0x5ac85a
+--color@track_color_4:トラック4,0xf0a030
+--color@track_color_5:トラック5,0xa070e0
+--color@track_color_6:トラック6,0x30c0b0
+--group
+
+-- この効果は画像を変えません。設定値は Utamite が読み取ります。
+
 @歌詞アニメーション
 --[[
     ノートの歌詞を、歌い始めに飛び上がらせ、歌っている間はふよふよと浮かせ、歌い終わりに戻す為の入れ物です。何も描画しません。

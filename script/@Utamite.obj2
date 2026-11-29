@@ -142,8 +142,9 @@ local config = {
     NO_TRACK              = "999",                                      -- 全トラックをオフにした時に渡す存在しないトラック番号
     CURVE_SAMPLES         = 64,                                         -- 軌道のサンプル数
     THEME_EFFECTS         = {"テーマ設定(VOCALOID 4風)@Utamite", "テーマ設定(VOCALOID 6風)@Utamite", "テーマ設定(Synthesizer V風)@Utamite",
-                             "テーマ設定(CeVIO AI風)@Utamite", "テーマ設定(VoiSona風)@Utamite", "テーマ設定(OpenUtau風)@Utamite"},  -- テーマ設定のアニメーション効果名
-    THEME_BASES           = {2, 3, 4, 5, 6, 7},                         -- 各テーマ設定が真似するエディタのテーマ番号（Utamite.mod2 側の番号）
+                             "テーマ設定(CeVIO AI風)@Utamite", "テーマ設定(VoiSona風)@Utamite", "テーマ設定(OpenUtau風)@Utamite",
+                             "テーマ設定(UTAU風)@Utamite"},  -- テーマ設定のアニメーション効果名
+    THEME_BASES           = {2, 3, 4, 5, 6, 7, 8},                       -- 各テーマ設定が真似するエディタのテーマ番号（Utamite.mod2 側の番号）
     LYRIC_ANIM_EFFECT     = "歌詞アニメーション@Utamite",             -- 歌詞アニメーションのアニメーション効果名
 
     -- 表示設定
@@ -290,6 +291,15 @@ local function apply_theme(render_options)
     end
     render_options.trowtint = get_effect_check(effect_name, "音ごとに行の色を変える", false)
     render_options.tpffirst = get_effect_check(effect_name, "PFのトラック色を優先", true)
+    -- エンベロープの設定（テーマ設定(UTAU風) だけにある）
+    if get_effect_value(effect_name, ".ust のエンベロープを読み込む") ~= nil then
+        render_options.tenvset  = true
+        render_options.tenvust  = get_effect_check(effect_name, ".ust のエンベロープを読み込む", false)
+        render_options.tenvsms  = get_effect_number(effect_name, "開始をずらす", -20)
+        render_options.tenvsdeg = get_effect_number(effect_name, "開始の角度", 15)
+        render_options.tenvems  = get_effect_number(effect_name, "終了をずらす", 20)
+        render_options.tenvedeg = get_effect_number(effect_name, "終了の角度", 15)
+    end
     return true
 end
 

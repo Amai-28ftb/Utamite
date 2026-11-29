@@ -30,6 +30,8 @@ struct Opts {
     double lyricPx = 36;                                                      // 歌詞のサイズ(px、0 = 自動)
     int64_t markerCol = -2, particleCol = -2;                                // 再生箇所、パーティクル
     bool light = false;      // テーマの明るい版を使う(明るい版があるテーマのみ)
+    // UTAU風のノートの枠: .ust のエンベロープを使うか、手動の台形(開始・終了のずれ(ミリ秒)と角度(度、0 = 垂直))
+    bool envFromUst = false; double envStartMs = -20, envStartDeg = 15, envEndMs = 20, envEndDeg = 15;
     int bgMode = 0;          // 0 = 通常 / 1 = 透過 / 2 = グリーンバック
     bool presetFx = true;    // テーマの効果の値を使う
     // ノート

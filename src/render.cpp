@@ -73,6 +73,7 @@ struct Theme {
     RGB keyW, keyB, fg, play, hi, act;
     bool hasPitch = false; RGB pitch; bool hasEdge = false; RGB edge;
     std::vector<RGB> palette; FxO fx;
+    int noteStyle = 0; // ノートの描き方: 0 = 角丸の四角 / 1 = UTAU風(下側の線 + 斜めの細い枠)
 };
 struct PresetDef { std::string name; Theme t; bool hasAlt = false; Theme alt; };
 
@@ -120,6 +121,8 @@ static std::vector<PresetDef> BuildPresets() {
     }
     editor("OpenUtau", "#ffffff", "#f7f7f9", "#8d8d9a", "#fbfbfc", 1, "#ececf0", 1, "#ffffff", "#ff4f8b", "#2a2a33", "#6c6c7a", "#d6ecff", "#0f5fa8", "#ff3d7f", "",
         Palette({ "#F06292", "#EF5350", "#FF8A65", "#FBC02D", "#CDDC39", "#66BB6A", "#4FC3F7", "#4EA6EA", "#BA68C8", "#E91E63", "#D32F2F", "#FF5722", "#FF8F00", "#AFB42B", "#2E7D32", "#1976D2", "#3949AB", "#7B1FA2" }), 0, false, 6, 88, 0, 1, 1.6, 25);
+    editor("UTAU", "#ffffff", "#ffffff", "#9020d0", "#ffffff", 1, "#dcdcdc", 1, "#ffffff", "#3a3a3a", "#000000", "#ff3030", "#d0f0ff", "#0090d0", "#2828ff", "",
+        Palette({ "#1eb4f0", "#f05a8c", "#5ac85a", "#f0a030", "#a070e0", "#30c0b0" }), 0, false, 0, 60, 0, 1, 1.2, 25).noteStyle = 1;
 
     const RGB W = HexColor("#ffffff"), K = HexColor("#000000");
     auto darkPalette = [&](RGB c, RGB p, RGB a) { return std::vector<RGB>{ c, p, a, MixColor(c, W, 0.6), MixColor(c, K, 0.35), W }; };
@@ -734,6 +737,40 @@ static bool DrawFrame(const Project& p, const Opts& o0, double T, int W, int H) 
     struct LJ { const PTrack* t; RGB rgb; bool hasCur; double cur; double ta; double curEnd; RGB trk; };
     std::vector<NJ> nj; std::vector<Act> act; std::vector<LJ> lj;
     const double nh = rowH * o.noteH / 100, rad = nh * o.round / 100;
+    const bool utauNote = P.noteStyle == 1;
+    const double uLine = std::max(2.0, rowH * 0.16); // UTAU風: 下側の線の太さ
+    // ノートの形を塗る(UTAU風は下側の線だけ)。y はノートの上端(nh の高さで中央合わせ)
+    auto fillNote = [&](double x, double y, double w, RGB c, double a) {
+        if (!utauNote) { C.fillRR(x, y, w, nh, rad, c, a); return; }
+        double bottom = y + nh / 2 + rowH / 2;
+        C.fillRR(x, bottom - uLine, w, uLine, 0, c, a);
+    };
+    // UTAU風: 細い枠(UTAU のエンベロープの見た目)。.ust のエンベロープか、左右を斜めにした台形
+    const bool useUstEnv = utauNote && o.envFromUst && p.fmt == "UST";
+    auto utauFrame = [&](const Note* n, double x, double y, double w, RGB c, double a) {
+        double top = y + nh / 2 - rowH / 2, bottom = y + nh / 2 + rowH / 2 - uLine, h = bottom - top, lw = std::max(1.0, sc);
+        if (useUstEnv && n && n->env.size() >= 2) {
+            // 音量 100% が行の上端、0% が下端
+            for (size_t i = 1; i < n->env.size(); i++) {
+                auto& e0 = n->env[i - 1]; auto& e1 = n->env[i];
+                C.line(playX + (e0.first - T) * pps, bottom - h * e0.second / 100, playX + (e1.first - T) * pps, bottom - h * e1.second / 100, c, a, lw);
+            }
+            return;
+        }
+        // 台形: 下の点を基準に、開始は右へ、終了は左へ傾ける(0 度 = 垂直)
+        double xl = x + o.envStartMs / 1000 * pps, xr = x + w + o.envEndMs / 1000 * pps;
+        double tl = xl + h * std::tan(Clamp(o.envStartDeg, 0, 89) * kPi2 / 360), tr = xr - h * std::tan(Clamp(o.envEndDeg, 0, 89) * kPi2 / 360);
+        if (xr <= xl) return;
+        double yTop = top;
+        if (tl > tr) {
+            // 短いノート: 斜めの線が交わる所で三角形にする
+            double ks = (tl - xl) / h, ke = (xr - tr) / h, hh = (xr - xl) / (ks + ke);
+            tl = tr = xl + ks * hh; yTop = bottom - hh;
+        }
+        C.line(xl, bottom, tl, yTop, c, a, lw);
+        if (tr > tl) C.line(tl, yTop, tr, yTop, c, a, lw);
+        C.line(tr, yTop, xr, bottom, c, a, lw);
+    };
     auto& Palette = P.palette;
     // トラックの色: (PFのトラック色を優先 の時)PF の色 > テーマ設定の色 > テーマの色
     auto trackRGB = [&](int ti) -> RGB {
@@ -806,9 +843,9 @@ static bool DrawFrame(const Project& p, const Opts& o0, double T, int W, int H) 
         dc->DrawImage(g_device.blur.Get());
     };
     if (gl > 0) {
-        glowPass(g_device.layA.Get(), gl * 0.75 / 2, [&] { for (auto& j : nj) if (!j.lit) C.fillRR(j.x0, j.y, j.w, nh, rad, j.gcol, j.alpha * (j.past ? 0.45 : 1)); });
+        glowPass(g_device.layA.Get(), gl * 0.75 / 2, [&] { for (auto& j : nj) if (!j.lit) fillNote(j.x0, j.y, j.w, j.gcol, j.alpha * (j.past ? 0.45 : 1)); });
         bool anyLit = false; for (auto& j : nj) if (j.lit) anyLit = true;
-        if (anyLit) glowPass(g_device.layB.Get(), gl * 2.2 / 2, [&] { for (auto& j : nj) if (j.lit) C.fillRR(j.x0, j.y, j.w, nh, rad, j.gcol, j.alpha); });
+        if (anyLit) glowPass(g_device.layB.Get(), gl * 2.2 / 2, [&] { for (auto& j : nj) if (j.lit) fillNote(j.x0, j.y, j.w, j.gcol, j.alpha); });
     }
     // 範囲の端で分ける時: ノートを最大3つに分けて、それぞれの範囲で切って描く(0 = 再生前、1 = 再生中、2 = 再生後)
     auto zoneClip = [&](int st, auto&& fn) {
@@ -833,10 +870,17 @@ static bool DrawFrame(const Project& p, const Opts& o0, double T, int W, int H) 
             bool on = st == 1, past = st == 2, lit = on && o.highlight;
             double alpha = (on || past ? 1 : 0.95) * (j.rest ? 0.45 : 1) * j.ta;
             RGB fc = noteC(j.col, lit, st);
-            C.fillRR(j.x0, j.y, j.w, nh, rad, fc, alpha);
-            if (o.outline > 0) C.strokeRR(j.x0, j.y, j.w, nh, rad, P.hasEdge ? P.edge : j.col.edge, alpha, o.outline * sc);
-            if (on && !split && o.progress && T > j.a0) { double u = Clamp((T - j.a0) / (j.a1 - j.a0), 0, 1); C.fillRR(j.x0, j.y, j.w * u, nh, rad, o.progressCol >= 0 ? FromColorCode((uint32_t)o.progressCol) : j.col.peak, alpha); }
-            if (lit) C.strokeRR(j.x0, j.y, j.w, nh, rad, actC, j.ta, std::max(1.2, 1.7 * sc));
+            if (utauNote) {
+                // UTAU風: 中は透明、強調中だけ薄く塗る
+                if (lit) C.fillRR(j.x0, j.y + nh / 2 - rowH / 2, j.w, rowH, 0, fc, alpha * 0.18);
+                utauFrame(j.n, j.x0, j.y, j.w, MixColor(fc, HexColor("#ffffff"), 0.25), alpha * 0.9);
+                fillNote(j.x0, j.y, j.w, fc, alpha);
+            } else {
+                C.fillRR(j.x0, j.y, j.w, nh, rad, fc, alpha);
+                if (o.outline > 0) C.strokeRR(j.x0, j.y, j.w, nh, rad, P.hasEdge ? P.edge : j.col.edge, alpha, o.outline * sc);
+            }
+            if (on && !split && o.progress && T > j.a0) { double u = Clamp((T - j.a0) / (j.a1 - j.a0), 0, 1); RGB pc = o.progressCol >= 0 ? FromColorCode((uint32_t)o.progressCol) : j.col.peak; if (utauNote) fillNote(j.x0, j.y, j.w * u, pc, alpha); else C.fillRR(j.x0, j.y, j.w * u, nh, rad, pc, alpha); }
+            if (lit && !utauNote) C.strokeRR(j.x0, j.y, j.w, nh, rad, actC, j.ta, std::max(1.2, 1.7 * sc));
         });
         if (o.flash && o.showNoteCur) { double d = T - j.a0; if (d >= 0 && d < 0.32) C.fillRR(j.x0, j.y, j.w, nh, rad, P.hi, (1 - d / 0.32) * Clamp(o.flashAmt / 100, 0, 1) * j.ta); }
     }
