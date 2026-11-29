@@ -25,8 +25,9 @@
 
 ## 注意事項
 - AI にコーディングを手伝って貰っています。使用前にご了承ください。
-- プロジェクトファイルの解析と描画は .mod2 で行っています。コードとコメントの作成・整理に Claude Code を利用しています。
-- PSDToolKit連携(非公式) は PSDToolKit の内部の仕組みを使っているため、PSDToolKit の更新で動かなくなることがあります。
+- コードとコメントの記述・整理に Claude Code を利用しています。
+- プロジェクトファイルの解析と描画は .mod2 で行っています。そのため、.obj2 と .anm2 単体では動作しません。
+- PSDToolKit連携(非公式) は [PSDToolKit](https://github.com/oov/aviutl2_psdtoolkit2) の内部の仕組みを使っているため、[PSDToolKit](https://github.com/oov/aviutl2_psdtoolkit2) の更新で動かなくなることがあります。
 - 音声は再生しません。音声ファイルは Aviutl2 のレイヤーに置いてください。
 - 現在はβ版ですので、バグや不具合が多いと思いますがご了承ください。
 
@@ -53,8 +54,8 @@
 - テーマ設定(VoiSona風)：配色を VoiSona 風にします。同上。
 - テーマ設定(OpenUtau風)：配色を OpenUtau 風にします。同上。
 - テーマ設定(UTAU風)：配色を UTAU 風にします。同上。ノートも UTAU 風(下側の線とエンベロープの枠)で描き、.ust のエンベロープを読み込むこともできます。
-- 歌詞アニメーション：ノートの歌詞が、歌い始めに飛び上がり、歌っている間はふよふよ浮かび、歌い終わりに戻ります。軌道のトラックバーで動きの形を決められます(AUL Receptorと同じ形式)。
-- PSDToolKit連携(非公式)：歌っている歌詞の母音を PSDToolKit に送り、「口パク 開閉のみ」「口パク あいうえお」でキャラクターの口を動かします。 [PSDToolKit](https://github.com/oov/aviutl2_psdtoolkit2) は別途導入してください。
+- 歌詞アニメーション：ノートの歌詞が、歌い始めに飛び上がり、歌っている間はふよふよ浮かび、歌い終わりに戻ります。軌道のトラックバーで動きの形を決められます([AUL Receptor](https://github.com/Amai-28ftb/AUL-Receptor)と同じ形式)。
+- PSDToolKit連携(非公式)：歌っている歌詞の母音を [PSDToolKit](https://github.com/oov/aviutl2_psdtoolkit2) に送り、「口パク 開閉のみ」「口パク あいうえお」でキャラクターの口を動かします。 [PSDToolKit](https://github.com/oov/aviutl2_psdtoolkit2) は別途導入してください。
 - グロー：ノート・ピッチ線・歌詞・パーティクル・再生バー・再生箇所を光らせます。
 ### Utamite.mod2
 - .obj2 と .anm2 から渡された情報を処理して返します。`@Utamite.obj2` と `@Utamite.anm2` はこれがないと動作しません。
