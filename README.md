@@ -1,7 +1,11 @@
 ## 概要
 歌声合成ソフトのプロジェクトファイル(PF)を読み込んで、ピッチカーブと歌詞つきのピアノロールとして表示する調声晒し用スクリプトです。
 読み方は「歌 見て」です。
+
+詳しい使い方については [Notion](https://bitl.to/6D62) の [Utamite Wiki](https://bitl.to/6D63) をご覧ください。
+
 [UtaViewer](https://github.com/ryder-flyder/utaviewer)(ryderflyder 氏、MIT License)を元に、AviUtl2 向けに機能を足したり減らしたりしています。
+
 
 対応形式は以下の通りです。
 - Synthesizer V：.svp
